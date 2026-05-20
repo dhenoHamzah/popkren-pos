@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#134E4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PopKren">
+<title>PopKren Belanja</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;background:#F0FDFA;color:#1C1917;min-height:100vh;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+input,select,button,textarea{font-family:inherit;font-size:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+input:focus,select:focus{outline:2px solid #0D9488;outline-offset:0}
+.app-header{background:linear-gradient(135deg,#0D4F4A,#134E4A,#0F766E,#0D9488);padding:15px 20px 13px;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(13,78,74,.28)}
+.app-header h1{font-size:1.25rem;font-weight:700;color:#fff;letter-spacing:2px}
+.app-header p{font-size:.62rem;color:#99F6E4;letter-spacing:1.8px;margin-top:2px}
+.tab-bar{background:#fff;display:flex;border-bottom:2px solid #CCFBF1;position:sticky;top:52px;z-index:100}
+.tab-btn{flex:1;padding:12px 4px 10px;border:none;background:none;font-size:.72rem;font-weight:600;color:#9CA3AF;border-bottom:2.5px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s}
+.tab-btn.active{color:#134E4A;border-bottom-color:#134E4A}
+.content{max-width:820px;margin:0 auto;padding:15px 13px 48px}
+.tab-pane{display:none}.tab-pane.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:#fff;border-radius:14px;padding:19px;box-shadow:0 1px 8px rgba(13,148,136,.08);margin-bottom:13px}
+.card-title{font-size:.95rem;font-weight:700;color:#374151;margin-bottom:16px;padding-bottom:11px;border-bottom:1px solid #CCFBF1}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:.65rem;font-weight:700;color:#9CA3AF;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.field input,.field select{width:100%;padding:11px 13px;border:1.5px solid #E5E7EB;border-radius:9px;background:#fff;font-size:.95rem;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:#0D9488}
+.two-col{display:grid;grid-template-columns:1fr 108px;gap:10px}
+.btn-save{width:100%;padding:13px;background:linear-gradient(135deg,#134E4A,#0F766E,#0D9488);color:#fff;border:none;border-radius:10px;font-size:.98rem;font-weight:700;letter-spacing:.3px}
+.btn-save:active{opacity:.82}
+.pill{display:inline-block;padding:4px 11px;border-radius:20px;font-size:.72rem;background:#CCFBF1;color:#134E4A;border:1px solid #99F6E4}
+.add-row{display:flex;gap:8px;margin-top:8px}
+.add-row input{flex:1;padding:9px 12px;border:1.5px solid #5EEAD4;border-radius:8px;font-size:.9rem}
+.add-row button{padding:9px 15px;background:#134E4A;color:#fff;border:none;border-radius:8px;font-weight:700;white-space:nowrap}
+.filter-search{width:100%;padding:10px 13px;border:1.5px solid #E5E7EB;border-radius:9px;font-size:.9rem;margin-bottom:10px}
+.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filter-row select{padding:9px 11px;border:1.5px solid #E5E7EB;border-radius:9px;background:#fff;font-size:.82rem}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.toolbar-info{font-size:.78rem;color:#6B7280}
+.toolbar-info strong{color:#0F766E}
+.btn-export{padding:8px 16px;background:#0F766E;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 12px;text-align:left;background:linear-gradient(135deg,#CCFBF1,#99F6E4);color:#134E4A;font-weight:700;font-size:.75rem;letter-spacing:.5px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid #CCFBF1;font-size:.82rem;vertical-align:top}
+tr:nth-child(even) td{background:#F0FDFA}
+.td-r{text-align:right;white-space:nowrap}
+.del-btn{background:none;border:none;color:#EF4444;font-size:1.1rem;padding:2px 6px;line-height:1}
+.edit-btn{background:none;border:none;color:#0D9488;font-size:.95rem;padding:2px 6px;line-height:1}
+tfoot td{font-weight:700;padding:10px 12px;background:#CCFBF1;color:#134E4A;border-top:2px solid #99F6E4}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:13px}
+.stat-card{background:#fff;border-radius:12px;padding:13px 10px;box-shadow:0 1px 8px rgba(13,148,136,.08)}
+.stat-lbl{font-size:.6rem;font-weight:700;color:#9CA3AF;letter-spacing:.9px;text-transform:uppercase}
+.stat-val{font-size:.92rem;font-weight:700;margin-top:4px;line-height:1.2;word-break:break-word}
+.stat-sub{font-size:.63rem;color:#9CA3AF;margin-top:2px}
+.chart-box{position:relative;width:100%;margin-top:4px}
+.flash{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:9px;font-weight:700;font-size:.85rem;box-shadow:0 4px 18px rgba(0,0,0,.18);z-index:9999;white-space:nowrap;display:none}
+.flash-ok{background:#ECFDF5;color:#065F46;border:1px solid #5EEAD4}
+.flash-err{background:#FEF2F2;color:#991B1B;border:1px solid #FCA5A5}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:8000}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:26px 22px;width:300px;max-width:calc(100vw - 28px);box-shadow:0 12px 40px rgba(0,0,0,.22)}
+.modal-btns{display:flex;gap:10px;margin-top:20px}
+.modal-btns button{flex:1;padding:11px;border:none;border-radius:8px;font-weight:700;font-size:.9rem;font-family:inherit}
+.btn-cancel{background:#F3F4F6;color:#374151}
+.btn-confirm{background:#DC2626;color:#fff}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <h1>🍿 POPKREN</h1>
+  <p>DAFTAR BELANJA BAHAN BAKU</p>
+</header>
+
+<!-- TABS -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">+ Input</button>
+  <button class="tab-btn" data-tab="data"  onclick="switchTab('data')">📋 Data</button>
+  <button class="tab-btn" data-tab="analitik" onclick="switchTab('analitik')">📊 Analitik</button>
+  <button class="tab-btn" data-tab="backup" onclick="switchTab('backup')">🔒 Backup</button>
+</nav>
+
+<!-- FLASH -->
+<div id="flash" class="flash"></div>
+
+<!-- DELETE MODAL -->
+<div id="modal" class="modal-bg" onclick="cancelDelete()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div style="font-size:1rem;font-weight:700;margin-bottom:8px">Hapus entri ini?</div>
+    <div style="font-size:.83rem;color:#6B7280">Tindakan tidak bisa dibatalkan.</div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="cancelDelete()">Batal</button>
+      <button class="btn-confirm" onclick="doDelete()">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" class="modal-bg" onclick="cancelEdit()">
+  <div class="modal" style="width:360px;max-height:90vh;overflow-y:auto" onclick="event.stopPropagation()">
+    <div style="font-size:1rem;font-weight:700;color:#374151;margin-bottom:16px;padding-bottom:11px;border-bottom:1px solid #CCFBF1">✏️ Edit Entri</div>
+    <div class="field">
+      <label>Tanggal</label>
+      <input type="date" id="e-tgl">
+    </div>
+    <div class="field">
+      <label>Nama Bahan</label>
+      <select id="e-bahan" style="width:100%;padding:11px 12px;border:1.5px solid #E5E7EB;border-radius:9px;background:#fff;font-size:.95rem"></select>
+    </div>
+    <div class="two-col">
+      <div class="field" style="margin-bottom:0">
+        <label>QTY</label>
+        <input type="number" id="e-qty" min="0" step="0.5" oninput="calcEditTotal()">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Unit</label>
+        <select id="e-unit">
+          <option value="pcs">pcs</option>
+          <option value="kg">kg</option>
+          <option value="liter">liter</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-top:13px">
+      <label>Harga / qty (Rp) <span style="text-transform:none;font-weight:400">— opsional</span></label>
+      <input type="text" id="e-harga" inputmode="numeric" placeholder="0" oninput="fmtRupiah(this);calcEditTotal()">
+    </div>
+    <div class="field">
+      <label>Total (Rp)</label>
+      <input type="text" id="e-total" inputmode="numeric" placeholder="0" oninput="fmtRupiah(this)">
+    </div>
+    <div class="field">
+      <label>Keterangan <span style="text-transform:none;font-weight:400">(opsional)</span></label>
+      <input id="e-ket" placeholder="Catatan tambahan...">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="cancelEdit()">Batal</button>
+      <button style="flex:1;padding:11px;background:linear-gradient(135deg,#134E4A,#0D9488);color:#fff;border:none;border-radius:8px;font-weight:700;font-family:inherit;font-size:.9rem" onclick="saveEdit()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<main class="content">
+
+  <!-- ── INPUT TAB ── -->
+  <div id="tab-input" class="tab-pane active">
+    <div class="card">
+      <div class="card-title">Tambah Belanjaan</div>
+
+      <div class="field">
+        <label>Tanggal</label>
+        <input type="date" id="f-tgl">
+      </div>
+
+      <div class="field">
+        <label>Nama Bahan</label>
+        <div style="display:flex;gap:8px">
+          <select id="f-bahan" style="flex:1;padding:11px 12px;border:1.5px solid #E5E7EB;border-radius:9px;background:#fff"></select>
+          <button style="padding:11px 15px;background:#CCFBF1;color:#134E4A;border:1.5px solid #99F6E4;border-radius:9px;font-size:1.4rem;line-height:1"
+            onclick="toggleAddItem()">+</button>
+        </div>
+        <div id="add-item-row" class="add-row" style="display:none">
+          <input id="new-item-input" placeholder="Nama bahan baru..."
+            onkeydown="if(event.key==='Enter')addItem()">
+          <button onclick="addItem()">Tambah</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field" style="margin-bottom:0">
+          <label>QTY</label>
+          <input type="number" id="f-qty" min="0" step="0.5" placeholder="0" oninput="calcMainTotal()">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>Unit</label>
+          <select id="f-unit">
+            <option value="pcs">pcs</option>
+            <option value="kg">kg</option>
+            <option value="liter">liter</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:13px">
+        <label>Harga / qty (Rp) <span style="text-transform:none;font-weight:400">— opsional, auto-hitung total</span></label>
+        <input type="text" id="f-harga" inputmode="numeric" placeholder="0" oninput="fmtRupiah(this);calcMainTotal()">
+      </div>
+
+      <div class="field">
+        <label>Total (Rp) <span id="f-total-lbl" style="text-transform:none;font-weight:400;color:#0D9488"></span></label>
+        <input type="text" id="f-total" inputmode="numeric" placeholder="0" oninput="fmtRupiah(this)">
+      </div>
+
+      <div class="field">
+        <label>Keterangan <span style="text-transform:none;font-weight:400">(opsional)</span></label>
+        <input id="f-ket" placeholder="Catatan tambahan..."
+          onkeydown="if(event.key==='Enter')saveEntry()">
+      </div>
+
+      <button class="btn-save" onclick="saveEntry()">💾&nbsp; Simpan</button>
+    </div>
+
+    <div class="card">
+      <div style="font-size:.85rem;font-weight:700;margin-bottom:10px" id="item-count-lbl">Daftar Bahan</div>
+      <div id="item-pills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- ── DATA TAB ── -->
+  <div id="tab-data" class="tab-pane">
+    <div class="card">
+      <input class="filter-search" id="filter-search" placeholder="🔍 Cari bahan atau keterangan..."
+        oninput="renderTable()">
+      <div class="filter-row">
+        <select id="filter-month" onchange="renderTable()">
+          <option value="">Semua Bulan</option>
+        </select>
+        <select id="filter-item" onchange="renderTable()">
+          <option value="">Semua Bahan</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span class="toolbar-info" id="tbl-info"></span>
+      <button class="btn-export" onclick="exportXlsx()">⬇ Excel</button>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th><th>Bahan</th>
+              <th style="text-align:right">QTY</th>
+              <th style="text-align:right">Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbl-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ANALITIK TAB ── -->
+  <div id="tab-analitik" class="tab-pane">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-lbl">Total</div>
+        <div class="stat-val" style="color:#0F766E" id="stat-total">-</div>
+        <div class="stat-sub" id="stat-total-sub"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Bulan Ini</div>
+        <div class="stat-val" style="color:#0891B2" id="stat-cur">-</div>
+        <div class="stat-sub" id="stat-cur-sub"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Top Bahan</div>
+        <div class="stat-val" style="color:#0F766E;font-size:.78rem" id="stat-top">-</div>
+        <div class="stat-sub" id="stat-top-sub"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:.9rem;font-weight:700;margin-bottom:12px">Pengeluaran per Bulan</div>
+      <div class="chart-box" style="height:220px"><canvas id="monthly-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:.9rem;font-weight:700;margin-bottom:12px">Top 10 Bahan</div>
+      <div class="chart-box" style="height:280px"><canvas id="item-chart"></canvas></div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:15px 19px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #CCFBF1">
+        <span style="font-size:.9rem;font-weight:700">Ringkasan per Bulan</span>
+        <button class="btn-export" onclick="exportXlsx()">⬇ Excel</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Bulan</th><th style="text-align:right">Entri</th><th style="text-align:right">Total</th></tr></thead>
+          <tbody id="monthly-tbl"></tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              <td class="td-r" id="monthly-total-cnt"></td>
+              <td class="td-r" id="monthly-total-sum"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BACKUP TAB ── -->
+  <div id="tab-backup" class="tab-pane">
+
+    <div class="card">
+      <div class="card-title">⬇ Export Backup</div>
+      <p style="font-size:.85rem;color:#6B7280;margin-bottom:16px;line-height:1.6">
+        Download seluruh data (entri + daftar bahan) sebagai file <strong>.json</strong>. Simpan di Google Drive, WhatsApp ke diri sendiri, atau di mana saja.
+      </p>
+      <button class="btn-save" onclick="exportBackup()">⬇ Download Backup (.json)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⬆ Import / Restore</div>
+      <p style="font-size:.85rem;color:#6B7280;margin-bottom:6px;line-height:1.6">
+        Pilih file backup <strong>.json</strong> yang pernah di-download. Data saat ini akan <strong style="color:#DC2626">ditimpa</strong>.
+      </p>
+      <p style="font-size:.78rem;color:#9CA3AF;margin-bottom:16px">Cocok untuk pindah HP atau restore setelah uninstall.</p>
+      <label style="display:block;width:100%;padding:13px;background:#CCFBF1;color:#0F766E;border:2px dashed #0D9488;border-radius:10px;text-align:center;font-weight:700;font-size:.95rem;cursor:pointer">
+        📂 Pilih File Backup
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this)">
+      </label>
+      <div id="import-status" style="margin-top:12px;font-size:.83rem;color:#6B7280"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🗑 Reset Data</div>
+      <p style="font-size:.85rem;color:#6B7280;margin-bottom:16px;line-height:1.6">
+        Hapus semua entri dan kembalikan ke data historis awal. Daftar bahan kustom tetap tersimpan.
+      </p>
+      <button onclick="confirmReset()" style="width:100%;padding:12px;background:none;border:2px solid #DC2626;color:#DC2626;border-radius:10px;font-weight:700;font-size:.93rem">
+        🗑 Reset ke Data Awal
+      </button>
+    </div>
+
+    <div class="card" style="background:#CCFBF1;border:1px solid #99F6E4">
+      <div style="font-size:.85rem;color:#134E4A;line-height:1.7">
+        💡 <strong>Tips backup rutin:</strong><br>
+        Download backup seminggu sekali → kirim ke WA/Telegram diri sendiri → data aman meski HP rusak atau ganti HP.
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- RESET MODAL -->
+<div id="reset-modal" class="modal-bg" onclick="cancelReset()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div style="font-size:1rem;font-weight:700;margin-bottom:8px">Reset ke data awal?</div>
+    <div style="font-size:.83rem;color:#6B7280;margin-bottom:4px">Semua entri yang ditambahkan manual akan hilang.</div>
+    <div style="font-size:.78rem;color:#DC2626;margin-bottom:0">Lakukan backup dulu sebelum reset!</div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="cancelReset()">Batal</button>
+      <button class="btn-confirm" onclick="doReset()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+var RAW=[
+['h001','2025-06-23','Toples 1000',50,'pcs',145000,''],['h002','2025-06-23','Toples 1300',40,'pcs',130000,''],
+['h003','2025-06-24','Refill price tag',10,'pcs',22000,''],['h004','2025-06-24','Pouch',200,'pcs',342195,''],
+['h005','2025-06-24','Minyak',4,'liter',76100,''],['h006','2025-06-25','Keju Bubuk',4,'kg',640940,''],
+['h007','2025-06-25','Coklat',2,'kg',152000,''],['h008','2025-06-25','Jagung',1,'kg',670000,''],
+['h009','2025-06-25','Minyak',12,'liter',195000,''],['h010','2025-06-25','Palmia Royal',10,'pcs',90000,''],
+['h011','2025-06-25','kresek 40',1,'pcs',33000,''],['h012','2025-06-26','Minyak',12,'liter',200000,''],
+['h013','2025-06-26','Palmia Royal',8,'pcs',71200,''],['h014','2025-06-26','Gula',10,'kg',175000,''],
+['h015','2025-06-27','Keju Bubuk',2,'kg',335080,''],['h016','2025-06-27','Vanilla',1,'pcs',282850,''],
+['h017','2025-06-27','Coklat',4,'kg',304260,''],['h018','2025-06-28','Pouch',200,'pcs',342000,''],
+['h019','2025-06-28','Toples 1300',80,'pcs',266000,''],['h020','2025-06-30','Palmia Royal',29,'pcs',258100,''],
+['h021','2025-06-30','Jagung',1,'kg',682000,''],['h022','2025-06-30','Gula',10,'kg',175000,''],
+['h023','2025-07-01','Gula',2,'kg',35000,''],['h024','2025-07-01','Minyak',4,'liter',150000,''],
+['h025','2025-07-01','Pouch',100,'pcs',173500,''],['h026','2025-07-02','kresek 40',1,'pcs',33000,''],
+['h027','2025-07-02','Minyak',4,'liter',150000,''],['h028','2025-07-02','Keju Bubuk',4,'kg',655450,''],
+['h029','2025-07-02','Sticker',25,'pcs',112500,''],['h030','2025-07-03','Dan lain lain',3,'pcs',451000,'panci 12QT, service, Gear box'],
+['h031','2025-07-03','Pouch',200,'pcs',344500,''],['h032','2025-07-04','Vanilla',1,'pcs',282850,''],
+['h033','2025-07-04','Gula',3,'kg',52500,''],['h034','2025-07-04','Minyak',4,'liter',147200,''],
+['h035','2025-07-04','Palmia Royal',11,'pcs',97900,''],['h036','2025-07-05','Palmia Royal',10,'pcs',90000,''],
+['h037','2025-07-05','kresek 40',1,'pcs',33000,''],['h038','2025-07-05','Minyak',2,'liter',74400,''],
+['h039','2025-07-03','Jagung',1,'kg',682000,''],['h040','2025-07-06','Keju Bubuk',4,'kg',668000,''],
+['h041','2025-07-06','Gula',5,'kg',87500,''],['h042','2025-07-06','Palmia Royal',9,'pcs',80100,''],
+['h043','2025-07-06','Minyak',4,'liter',148800,''],['h044','2025-07-09','Pouch',200,'pcs',342250,''],
+['h045','2025-07-09','Minyak',4,'liter',148800,''],['h046','2025-07-09','Gula',6,'kg',105000,''],
+['h047','2025-07-10','Jagung',1,'kg',670000,''],['h048','2025-07-10','Coklat',2,'kg',150000,''],
+['h049','2025-07-10','Gula',10,'kg',175000,''],['h050','2025-07-10','Palmia Royal',15,'pcs',135000,''],
+['h051','2025-07-12','Minyak',12,'liter',197000,''],['h052','2025-07-15','Keju Bubuk',2,'kg',360000,''],
+['h053','2025-07-16','Gula',5,'kg',87500,''],['h054','2025-07-17','Pouch',60,'pcs',104200,''],
+['h055','2025-07-18','Keju Bubuk',2,'kg',351700,''],['h056','2025-07-18','Dan lain lain',3,'pcs',58177,'alumunium foil'],
+['h057','2025-07-18','Pouch',100,'pcs',173500,''],['h058','2025-07-18','Vanilla',1,'pcs',282850,''],
+['h059','2025-07-19','Jagung',1,'kg',670000,''],['h060','2025-07-19','Toples 1300',1,'pcs',130000,''],
+['h061','2025-07-19','Toples 1000',1,'pcs',145000,''],['h062','2025-07-19','Minyak',12,'liter',195000,''],
+['h063','2025-07-21','Gula',10,'kg',175000,''],['h064','2025-07-21','Palmia Royal',15,'pcs',133500,''],
+['h065','2025-07-21','Sticker',18,'pcs',54000,''],['h066','2025-07-22','Coklat',3,'kg',228820,''],
+['h067','2025-07-22','Keju Bubuk',2,'kg',351250,''],['h068','2025-07-22','Pouch',100,'pcs',173500,''],
+['h069','2025-07-23','Minyak',24,'liter',390000,''],['h070','2025-07-23','kresek 40',1,'pcs',33000,''],
+['h071','2025-07-24','Keju Bubuk',2,'kg',350405,''],['h072','2025-07-24','Palmia Royal',10,'pcs',90000,''],
+['h073','2025-07-25','Pouch',200,'pcs',322000,''],['h074','2025-07-26','Butter',1,'pcs',440000,''],
+['h075','2025-07-26','Keju Bubuk',2,'kg',308700,''],['h076','2025-07-26','Vanilla',1,'pcs',276500,''],
+['h077','2025-07-28','Toples 1300',80,'pcs',248000,''],['h078','2025-07-28','Coklat',2,'kg',149000,''],
+['h079','2025-07-28','Sticker',40,'pcs',118000,''],['h080','2025-07-29','Gula',4,'kg',70000,''],
+['h081','2025-07-29','Keju Bubuk',2,'kg',370150,''],['h082','2025-07-30','Jagung',1,'kg',677000,''],
+['h083','2025-07-30','Gula',4,'kg',70000,''],['h084','2025-07-31','Palmia Royal',10,'pcs',89000,''],
+['h085','2025-08-02','Coklat',3,'kg',228000,''],['h086','2025-08-03','Gula',2,'kg',35000,''],
+['h087','2025-08-03','Palmia Royal',8,'pcs',71200,''],['h088','2025-08-03','Keju Bubuk',2,'kg',358540,''],
+['h089','2025-08-03','Pouch',150,'pcs',217220,'25*35(100)+kecil 50'],['h090','2025-08-04','Palmia Royal',1,'pcs',8900,''],
+['h091','2025-08-04','kresek 40',1,'pcs',33000,''],['h092','2025-08-04','kresek 30',1,'pcs',28000,''],
+['h093','2025-08-04','Minyak',2,'liter',75000,''],['h094','2025-08-05','Keju Bubuk',2,'kg',350800,''],
+['h095','2025-08-05','Jagung',1,'kg',670000,''],['h096','2025-08-05','Pouch',100,'pcs',173500,''],
+['h097','2025-08-05','Gula',4,'kg',70000,''],['h098','2025-08-05','Palmia Royal',9,'pcs',81000,''],
+['h099','2025-08-05','Minyak',2,'liter',74000,''],['h100','2025-08-05','Vanilla',1,'pcs',264245,''],
+['h101','2025-08-06','Coklat',3,'kg',228000,''],['h102','2025-08-06','Minyak',2,'liter',74000,''],
+['h103','2025-08-06','Palmia Royal',5,'pcs',44500,''],['h104','2025-08-06','Gula',2,'kg',35000,''],
+['h105','2025-08-07','Palmia Royal',10,'pcs',80000,''],['h106','2025-08-07','Gula',4,'kg',70000,''],
+['h107','2025-08-07','Toples 1300',40,'pcs',130000,''],['h108','2025-08-07','Toples 1000',50,'pcs',145000,''],
+['h109','2025-08-07','Gula',4,'kg',70000,''],['h110','2025-08-07','Palmia Royal',10,'pcs',80000,''],
+['h111','2025-08-07','Vanilla',1,'pcs',44000,''],['h112','2025-08-07','Keju Bubuk',2,'kg',370000,''],
+['h113','2025-08-07','Minyak',1,'liter',36500,''],['h114','2025-08-08','Minyak',12,'liter',195000,''],
+['h115','2025-08-08','Pouch',200,'pcs',322270,''],['h116','2025-08-08','Keju Bubuk',2,'kg',331450,''],
+['h117','2025-08-08','Palmia Royal',8,'pcs',64000,''],['h118','2025-08-08','Gula',6,'kg',105000,''],
+['h119','2025-08-09','Jagung',1,'kg',670000,''],['h120','2025-08-10','Palmia Royal',10,'pcs',80000,''],
+['h121','2025-08-11','Minyak',12,'liter',195000,''],['h122','2025-08-11','Palmia Royal',13,'pcs',104000,''],
+['h123','2025-08-11','kresek 40',1,'pcs',33000,''],['h124','2025-08-11','Dan lain lain',2,'pcs',36000,'gas+garam+plastik'],
+['h125','2025-08-11','Gula',2,'kg',35000,''],['h126','2025-08-11','Coklat',3,'kg',228000,''],
+['h127','2025-08-11','Palmia Royal',9,'pcs',72000,''],['h128','2025-08-11','Gula',6,'kg',105000,''],
+['h129','2025-08-12','Keju Bubuk',4,'kg',717340,''],['h130','2025-08-12','Vanilla',1,'pcs',283750,''],
+['h131','2025-08-12','Pouch',80,'pcs',101060,''],['h132','2025-08-13','Pouch',200,'pcs',335520,''],
+['h133','2025-08-13','Keju Bubuk',2,'kg',358540,''],['h134','2025-08-14','Minyak',12,'liter',197000,''],
+['h135','2025-08-14','Gula',6,'kg',105000,''],['h136','2025-08-14','Jagung',1,'kg',670000,''],
+['h137','2025-08-15','Toples 1300',80,'pcs',260000,''],['h138','2025-08-16','Gula',2,'kg',35000,''],
+['h139','2025-08-16','Palmia Royal',10,'pcs',80000,''],['h140','2025-08-17','Gula',6,'kg',105000,''],
+['h141','2025-08-17','Palmia Royal',24,'pcs',192000,''],['h142','2025-08-18','Minyak',12,'liter',196000,''],
+['h143','2025-08-18','Coklat',4,'kg',304000,''],['h144','2025-08-18','Sticker',10,'pcs',35000,''],
+['h145','2025-08-18','Pouch',200,'pcs',325500,''],['h146','2025-08-18','Butter',1,'pcs',442655,''],
+['h147','2025-08-19','Palmia Royal',11,'pcs',88000,''],['h148','2025-08-20','Gula',3,'kg',52500,''],
+['h149','2025-08-20','Keju Bubuk',1,'kg',182000,''],['h150','2025-08-20','Vanilla',1,'pcs',254180,''],
+['h151','2025-08-21','Gula',4,'kg',70000,''],['h152','2025-08-21','Jagung',1,'kg',670000,''],
+['h153','2025-08-21','Minyak',12,'liter',196000,''],['h154','2025-08-21','Keju Bubuk',2,'kg',369175,''],
+['h155','2025-08-21','kresek 40',1,'pcs',33000,''],['h156','2025-08-25','Gula',4,'kg',70000,''],
+['h157','2025-08-25','Keju Bubuk',2,'kg',327595,''],['h158','2025-08-25','Pouch',100,'pcs',162385,''],
+['h159','2025-08-25','Pouch',200,'pcs',322270,''],['h160','2025-08-25','Pouch',100,'pcs',191265,'size 23x35'],
+['h161','2025-08-26','Keju Bubuk',2,'kg',328135,''],['h162','2025-08-26','Jagung',1,'kg',670000,''],
+['h163','2025-08-26','Toples 1300',40,'pcs',130000,''],['h164','2025-08-26','Toples 1000',50,'pcs',145000,''],
+['h165','2025-08-26','Minyak',12,'liter',198000,''],['h166','2025-08-26','kresek 40',1,'pcs',33000,''],
+['h167','2025-08-26','Dan lain lain',3,'pcs',85500,'23x35(2kg)+100x60(1kg)'],['h168','2025-08-28','Palmia Royal',10,'pcs',89000,''],
+['h169','2025-08-28','Gula',10,'kg',175000,''],['h170','2025-08-28','Coklat',4,'kg',296000,''],
+['h171','2025-08-30','Gula',2,'kg',35000,''],['h172','2025-08-31','Palmia Royal',10,'pcs',89000,''],
+['h173','2025-09-01','Vanilla',1,'pcs',250000,''],['h174','2025-09-01','Keju Bubuk',2,'kg',366245,''],
+['h175','2025-09-02','Minyak',6,'liter',198000,''],['h176','2025-09-03','Sticker',41,'pcs',143500,''],
+['h177','2025-09-04','Jagung',1,'kg',682000,''],['h178','2025-09-04','Keju Bubuk',2,'kg',366000,''],
+['h179','2025-09-05','Palmia Royal',10,'pcs',87000,''],['h180','2025-09-05','Gula',4,'kg',70000,''],
+['h181','2025-09-09','Minyak',12,'liter',198000,''],['h182','2025-09-09','Keju Bubuk',3,'kg',540000,''],
+['h183','2025-09-09','Pouch',200,'pcs',330000,''],['h184','2025-09-09','Toples 1300',80,'pcs',260000,''],
+['h185','2025-09-10','Gula',9,'kg',157500,''],['h186','2025-09-10','Palmia Royal',15,'pcs',130500,''],
+['h187','2025-09-10','kresek 40',1,'pcs',35000,''],['h188','2025-09-10','Vanilla',1,'pcs',273536,''],
+['h189','2025-09-11','Jagung',1,'kg',682000,''],['h190','2025-09-11','Minyak',12,'liter',198000,''],
+['h191','2025-09-12','Keju Bubuk',2,'kg',369645,''],['h192','2025-09-12','Gula',4,'kg',70000,''],
+['h193','2025-09-12','Palmia Royal',5,'pcs',42000,''],['h194','2025-09-13','Pouch',200,'pcs',336020,''],
+['h195','2025-09-16','Palmia Royal',10,'pcs',84000,''],['h196','2025-09-15','Gula',2,'kg',35000,''],
+['h197','2025-09-17','Minyak',12,'liter',198000,''],['h198','2025-09-18','Palmia Royal',18,'pcs',151200,''],
+['h199','2025-09-18','Gula',6,'kg',105000,''],['h200','2025-09-19','Keju Bubuk',2,'kg',370000,''],
+['h201','2025-09-20','Jagung',1,'kg',682000,''],['h202','2025-09-20','Gula',5,'kg',87500,''],
+['h203','2025-09-21','kresek 40',2,'pcs',37000,''],['h204','2025-09-21','Dan lain lain',2,'pcs',57000,'plastik 23*35'],
+['h205','2025-09-22','Keju Bubuk',2,'kg',371000,''],['h206','2025-09-22','Pouch',200,'pcs',330000,''],
+['h207','2025-09-23','Minyak',12,'liter',200000,''],['h208','2025-09-23','kresek 30',1,'pcs',28000,''],
+['h209','2025-09-23','Dan lain lain',2,'pcs',46000,'gas'],['h210','2025-09-23','Coklat',4,'kg',298000,''],
+['h211','2025-09-24','Palmia Royal',5,'pcs',42000,''],['h212','2025-09-24','Gula',4,'kg',70000,''],
+['h213','2025-09-24','Vanilla',1,'pcs',266932,''],['h214','2025-09-25','Keju Bubuk',4,'kg',740750,''],
+['h215','2025-10-01','Minyak',12,'liter',200000,''],['h216','2025-10-01','Pouch',200,'pcs',412085,'18*26=25pcs'],
+['h217','2025-10-01','Keju Bubuk',2,'kg',367000,''],['h218','2025-10-02','Jagung',1,'kg',670000,''],
+['h219','2025-10-03','Gula',4,'kg',70000,''],['h220','2025-10-06','Gula',4,'kg',70000,''],
+['h221','2025-10-06','Palmia Royal',5,'pcs',44500,''],['h222','2025-10-06','Minyak',12,'liter',200000,''],
+['h223','2025-10-07','Gula',6,'kg',105000,''],['h224','2025-10-07','Coklat',3,'kg',223500,''],
+['h225','2025-10-07','Keju Bubuk',2,'kg',364000,''],['h226','2025-10-07','Sticker',54,'pcs',189000,'dheno:40 uni:14'],
+['h227','2025-10-07','Vanilla',1,'pcs',290000,''],['h228','2025-10-09','Gula',4,'kg',70000,''],
+['h229','2025-10-09','Palmia Royal',10,'pcs',84000,''],['h230','2025-10-10','Keju Bubuk',2,'kg',346790,''],
+['h231','2025-10-10','Pouch',200,'pcs',332000,''],['h232','2025-10-12','Palmia Royal',5,'pcs',42500,''],
+['h233','2025-10-12','Coklat',2,'kg',149000,''],['h234','2025-10-12','Gula',2,'kg',35000,''],
+['h235','2025-10-12','Jagung',1,'kg',485000,''],['h236','2025-10-17','Minyak',12,'liter',203000,''],
+['h237','2025-10-17','Jagung',4,'kg',121472,''],['h238','2025-10-17','Gula',6,'kg',105000,''],
+['h239','2025-10-17','Palmia Royal',20,'pcs',170000,''],['h240','2025-10-18','Keju Bubuk',2,'kg',369650,''],
+['h241','2025-10-20','Gula',3,'kg',52500,''],['h242','2025-10-22','Gula',1,'kg',17500,''],
+['h243','2025-10-22','Palmia Royal',5,'pcs',42500,''],['h244','2025-10-24','Minyak',4,'liter',66000,''],
+['h245','2025-10-24','Gula',4,'kg',70000,''],['h246','2025-10-24','Pouch',100,'pcs',170000,''],
+['h247','2025-10-25','Coklat',1,'kg',74500,''],['h248','2025-10-25','Keju Bubuk',1,'kg',183000,''],
+['h249','2025-10-26','Minyak',1,'liter',33000,''],['h250','2025-10-27','Butter',1,'pcs',496000,''],
+['h251','2025-10-27','Coklat',1,'kg',74500,''],['h252','2025-10-27','Minyak',12,'liter',203000,''],
+['h253','2025-10-27','Keju Bubuk',2,'kg',364000,''],['h254','2025-10-28','Toples 1300',40,'pcs',130000,''],
+['h255','2025-10-28','Toples 1000',50,'pcs',145000,''],['h256','2025-10-28','Pouch',200,'pcs',318079,''],
+['h257','2025-10-28','Vanilla',1,'pcs',319451,''],['h258','2025-10-29','Gula',4,'kg',70000,''],
+['h259','2025-10-30','Gula',6,'kg',105000,''],['h260','2025-10-30','Palmia Royal',10,'pcs',89000,''],
+['h261','2025-10-31','Keju Bubuk',2,'kg',362000,''],['h262','2025-11-01','Minyak',12,'liter',205000,''],
+['h263','2025-11-01','Toples 1300',80,'pcs',260000,''],['h264','2025-11-02','Palmia Royal',5,'pcs',44000,''],
+['h265','2025-11-05','Palmia Royal',6,'pcs',50400,''],['h266','2025-11-05','Gula',4,'kg',70000,''],
+['h267','2025-11-05','Dan lain lain',1,'pcs',23000,'gas'],['h268','2025-11-06','Keju Bubuk',1,'kg',184000,''],
+['h269','2025-11-06','Pouch',100,'pcs',170008,''],['h270','2025-11-06','Coklat',3,'kg',230737,''],
+['h271','2025-11-07','Minyak',12,'liter',205000,''],['h272','2025-11-08','Jagung',1,'kg',670000,''],
+['h273','2025-11-08','Keju Bubuk',1,'kg',182000,''],['h274','2025-11-08','Gula',2,'kg',35000,''],
+['h275','2025-11-09','Gula',4,'kg',70000,''],['h276','2025-11-09','Palmia Royal',5,'pcs',42500,''],
+['h277','2025-11-11','Keju Bubuk',1,'kg',184453,''],['h278','2025-11-12','Vanilla',1,'pcs',290000,''],
+['h279','2025-11-13','Gula',2,'kg',35000,''],['h280','2025-11-13','Palmia Royal',5,'pcs',42000,''],
+['h281','2025-11-14','Pouch',100,'pcs',119120,''],['h282','2025-11-15','Coklat',2,'kg',149000,''],
+['h283','2025-11-15','Gula',4,'kg',70000,''],['h284','2025-11-20','Minyak',4,'liter',703000,''],
+['h285','2025-11-21','Pouch',70,'pcs',119540,''],['h286','2025-11-22','Keju Bubuk',1,'kg',182000,''],
+['h287','2025-11-22','kresek 40',1,'pcs',18500,''],['h288','2025-11-25','Gula',2,'kg',35000,''],
+['h289','2025-11-25','Minyak',12,'liter',208000,''],['h290','2025-11-26','Gula',4,'kg',70000,''],
+['h291','2025-11-26','Palmia Royal',3,'pcs',25500,''],['h292','2025-11-27','Pouch',100,'pcs',169020,''],
+['h293','2025-11-27','Keju Bubuk',2,'kg',360634,''],['h294','2025-11-27','Jagung',1,'kg',670000,''],
+['h295','2025-11-28','Palmia Royal',5,'pcs',42000,''],['h296','2025-11-28','Gula',3,'kg',52500,''],
+['h297','2025-12-02','Gula',3,'kg',52500,''],['h298','2025-12-02','Palmia Royal',5,'pcs',42500,''],
+['h299','2025-12-02','Pouch',100,'pcs',162300,''],['h300','2025-12-02','Toples 1300',50,'pcs',162500,''],
+['h301','2025-12-03','Minyak',12,'liter',210000,''],['h302','2025-12-03','Keju Bubuk',2,'kg',358609,''],
+['h303','2025-12-05','Gula',4,'kg',70000,''],['h304','2025-12-06','Coklat',1,'kg',74500,''],
+['h305','2025-12-06','Keju Bubuk',1,'kg',182000,''],['h306','2025-12-06','Vanilla',1,'pcs',280000,''],
+['h307','2025-12-06','Gula',4,'kg',70000,''],['h308','2025-12-06','Palmia Royal',6,'pcs',51000,''],
+['h309','2025-12-08','Pouch',100,'pcs',169262,''],['h310','2025-12-08','Coklat',2,'kg',149000,''],
+['h311','2025-12-08','Toples 1000',10,'pcs',29000,''],['h312','2025-12-08','Gula',1,'kg',17500,''],
+['h313','2025-12-08','Palmia Royal',5,'pcs',42500,''],['h314','2025-12-12','Minyak',12,'liter',210000,''],
+['h315','2025-12-12','Keju Bubuk',1,'kg',182305,''],['h316','2025-12-12','Dan lain lain',2,'pcs',30400,'alumunium foil'],
+['h317','2025-12-12','Jagung',1,'kg',670000,''],['h318','2025-12-30','Keju Bubuk',2,'kg',366000,''],
+['h319','2025-12-30','Minyak',12,'liter',215000,''],['h320','2025-12-30','Pouch',100,'pcs',170000,''],
+['h321','2025-12-30','Palmia Royal',20,'pcs',170000,''],['h322','2025-12-30','Gula',10,'kg',175000,''],
+['h323','2025-12-30','Dan lain lain',1,'pcs',23000,'gas'],['h324','2025-12-31','Toples 1300',50,'pcs',150500,''],
+['h325','2025-12-31','Toples 1000',50,'pcs',145000,''],['h326','2025-12-31','Coklat',1,'kg',74500,''],
+['h327','2025-12-31','Dan lain lain',30,'pcs',105000,'sticker 30 lembar'],
+['h328','2026-01-02','Keju Bubuk',1,'kg',170000,''],['h329','2026-01-03','Vanilla',1,'pcs',290000,''],
+['h330','2026-01-04','Minyak',2,'liter',33000,''],['h331','2026-01-05','Minyak',12,'liter',207000,''],
+['h332','2026-01-05','Margarin',10,'pcs',84000,''],['h333','2026-01-05','Gula',4,'kg',70000,''],
+['h334','2026-01-05','kresek 40',2,'pcs',37000,''],['h335','2026-01-05','Keju Bubuk',1,'kg',187000,''],
+['h336','2026-01-05','Plastik keju',1,'pcs',28000,''],['h337','2026-01-12','Pouch',50,'pcs',91775,''],
+['h338','2026-01-13','Keju Bubuk',2,'kg',367470,''],['h339','2026-01-14','Gula',6,'kg',105000,''],
+['h340','2026-01-14','Margarin',5,'pcs',45000,''],['h341','2026-01-14','Pouch',100,'pcs',170000,''],
+['h342','2026-01-15','Butter',1,'pcs',512000,''],['h343','2026-01-19','Minyak',12,'liter',115000,''],
+['h344','2026-01-21','Pouch',150,'pcs',193600,''],
+['h345','2026-04-14','Vanilla',2,'pcs',594000,''],['h346','2026-04-01','Pouch',300,'pcs',554000,''],
+['h347','2026-04-01','Vanilla',2,'pcs',580000,''],['h348','2026-04-01','Gula',24,'kg',420000,''],
+['h349','2026-04-01','Palmia Royal',43,'pcs',387000,''],['h350','2026-04-01','Minyak',6,'liter',234000,''],
+['h351','2026-04-01','Jagung',2,'kg',1340000,''],['h352','2026-04-01','Keju Bubuk',10,'kg',1835000,''],
+['h353','2026-04-07','Coklat',5,'kg',390000,''],['h354','2026-04-09','Minyak',12,'liter',240000,''],
+['h355','2026-04-11','Pouch',100,'pcs',123000,'25*35'],['h356','2026-04-11','Pouch',200,'pcs',223000,'15*22'],
+['h357','2026-04-11','Palmia Royal',12,'pcs',100800,''],['h358','2026-04-13','Minyak',12,'liter',240000,''],
+['h359','2026-04-13','Jagung',2,'kg',1340000,''],['h360','2026-04-13','Toples 1300',150,'pcs',630000,''],
+['h361','2026-04-13','Toples 1000',50,'pcs',171500,''],['h362','2026-04-13','Pouch',400,'pcs',522114,'25*35'],
+['h363','2026-04-13','Minyak',6,'liter',237000,''],['h364','2026-04-14','Coklat',2,'kg',162000,''],
+['h365','2026-04-14','Coklat',9,'kg',712000,''],['h366','2026-04-14','Pouch',400,'pcs',320000,'14*22+16*24'],
+['h367','2026-04-14','Coklat',7,'kg',555000,''],['h368','2026-04-14','Sticker',50,'pcs',200000,''],
+['h369','2026-04-15','Gula',24,'kg',420000,''],['h370','2026-04-15','Palmia Royal',12,'pcs',100800,''],
+['h371','2026-04-15','Coklat',7,'kg',525000,''],['h372','2026-04-17','Vanilla',2,'pcs',593600,''],
+['h373','2026-04-17','Pouch',600,'pcs',676664,'14*22+16*24+22*32'],['h374','2026-04-18','Keju Bubuk',10,'kg',1930000,''],
+['h375','2026-04-19','Minyak',12,'liter',478800,''],['h376','2026-04-21','Gula',20,'kg',35000,''],
+['h377','2026-04-21','Palmia Royal',12,'pcs',106800,''],['h378','2026-04-23','Jagung',2,'kg',1340000,''],
+['h379','2026-04-23','Palmia Royal',30,'pcs',267000,''],['h380','2026-04-25','Vanilla',2,'pcs',581000,''],
+['h381','2026-04-25','Segel Induksi',1,'pcs',610000,''],['h382','2026-04-25','Keju Bubuk',8,'kg',1512000,''],
+['h383','2026-04-25','Butter',1,'pcs',495000,''],['h384','2026-04-25','Minyak',6,'liter',255000,''],
+['h385','2026-04-27','Tutup Toples Foam',500,'pcs',128000,''],['h386','2026-04-27','Toples 30L-25L',3,'pcs',162000,''],
+['h387','2026-04-28','Gula',4,'kg',70000,''],['h388','2026-04-29','Pouch',700,'pcs',808494,'22*32+25*35'],
+['h389','2026-04-29','Toples 1000',50,'pcs',158590,''],['h390','2026-04-30','Gula',24,'kg',420000,''],
+['h391','2026-04-30','Toples 1300',50,'pcs',184000,''],['h392','2026-04-30','Minyak',6,'liter',248000,''],
+['h393','2026-04-30','Coklat',7,'kg',567000,''],
+['h394','2026-05-03','Pouch 18x26',100,'pcs',84500,''],['h395','2026-05-05','Palmia Royal',12,'pcs',106800,''],
+['h396','2026-05-08','Palmia Royal',28,'pcs',249200,''],['h397','2026-05-08','Minyak',4,'liter',171600,'']
+];
+
+var HIST = RAW.map(function(r){ return {id:r[0],tanggal:r[1],nama_bahan:r[2],qty:r[3],unit:r[4],total:r[5],keterangan:r[6]}; });
+var DEF_ITEMS=['Butter','Coklat','Dan lain lain','Gula','Jagung','Keju Bubuk','kresek 30','kresek 40','Margarin','Minyak','Palmia Royal','Plastik keju','Pouch','Pouch 18x26','Refill price tag','Segel Induksi','Sticker','Toples 1000','Toples 1300','Toples 30L-25L','Tutup Toples Foam','Vanilla'];
+var MO={'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'Mei','06':'Jun','07':'Jul','08':'Agt','09':'Sep','10':'Okt','11':'Nov','12':'Des'};
+var LS_E='pk-v5-e', LS_I='pk-v5-i';
+
+// ── State ──────────────────────────────────────────────────────────────────
+var entries=[], items=[], pendingId=null, editingId=null, mChart=null, iChart=null, flashT=null;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function fmt(n){ return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0); }
+function fmtM(n){ if(!n)return'Rp0'; if(n>=1e6)return'Rp'+(n/1e6).toFixed(1)+'jt'; if(n>=1e3)return'Rp'+Math.round(n/1e3)+'rb'; return'Rp'+n; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toRp(n){
+  // Reliable rupiah dot-separator, no dependency on locale
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+}
+function fmtRupiah(el){
+  var raw=el.value.replace(/\D/g,'');
+  if(!raw){ el.value=''; return; }
+  el.value=toRp(parseInt(raw,10));
+}
+function calcMainTotal(){
+  var qty=parseFloat($('f-qty').value)||0;
+  var harga=parseInt(($('f-harga').value||'').replace(/\D/g,''))||0;
+  var lbl=$('f-total-lbl');
+  if(harga>0){
+    // Auto-mode: readonly, show result
+    $('f-total').value = qty>0 ? toRp(qty*harga) : '';
+    $('f-total').readOnly = true;
+    $('f-total').style.background = '#F0FDFA';
+    $('f-total').style.color = '#0F766E';
+    if(lbl) lbl.textContent = qty>0 ? '— auto ('+toRp(harga)+' × '+qty+')' : '— isi qty dulu';
+  } else {
+    // Manual mode: editable
+    $('f-total').readOnly = false;
+    $('f-total').style.background = '';
+    $('f-total').style.color = '';
+    if(lbl) lbl.textContent = '';
+  }
+}
+function calcEditTotal(){
+  var qty=parseFloat($('e-qty').value)||0;
+  var harga=parseInt(($('e-harga').value||'').replace(/\D/g,''))||0;
+  if(harga>0){
+    $('e-total').value = qty>0 ? toRp(qty*harga) : '';
+  }
+}
+function $(id){ return document.getElementById(id); }
+function saveE(){ try{localStorage.setItem(LS_E,JSON.stringify(entries));}catch(e){} }
+function saveI(){ try{localStorage.setItem(LS_I,JSON.stringify(items));}catch(e){} }
+
+// ── Flash ──────────────────────────────────────────────────────────────────
+function showFlash(msg,type){
+  type=type||'ok';
+  var el=$('flash');
+  el.textContent=msg;
+  el.className='flash flash-'+type;
+  el.style.display='block';
+  if(flashT) clearTimeout(flashT);
+  flashT=setTimeout(function(){ el.style.display='none'; },2500);
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active',b.dataset.tab===tab); });
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.toggle('active',p.id==='tab-'+tab); });
+  if(tab==='data') renderTable();
+  if(tab==='analitik') renderAnalytics();
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+function init(){
+  try{
+    var e=localStorage.getItem(LS_E);
+    var i=localStorage.getItem(LS_I);
+    entries = e ? JSON.parse(e) : HIST.slice();
+    items   = i ? JSON.parse(i) : DEF_ITEMS.slice();
+  }catch(_){
+    entries=HIST.slice(); items=DEF_ITEMS.slice();
+  }
+  // Set today's date
+  $('f-tgl').value = new Date().toISOString().split('T')[0];
+  refreshSelects();
+  renderPills();
+}
+
+function refreshSelects(){
+  var opts = items.map(function(i){ return '<option value="'+esc(i)+'">'+esc(i)+'</option>'; }).join('');
+  $('f-bahan').innerHTML = opts;
+  $('filter-item').innerHTML = '<option value="">Semua Bahan</option>' + opts;
+}
+
+function renderPills(){
+  $('item-count-lbl').textContent = 'Daftar Bahan ('+items.length+' item)';
+  $('item-pills').innerHTML = items.map(function(i){ return '<span class="pill">'+esc(i)+'</span>'; }).join('');
+}
+
+// ── Input form ─────────────────────────────────────────────────────────────
+function saveEntry(){
+  var tgl  = $('f-tgl').value;
+  var nama = $('f-bahan').value;
+  var qty  = parseFloat($('f-qty').value) || 0;
+  var unit = $('f-unit').value;
+  var total= parseInt(($('f-total').value||'').replace(/\D/g,'')) || 0;
+  var ket  = ($('f-ket').value||'').trim();
+  if(!tgl||!nama||!qty||!total){ showFlash('⚠ Lengkapi: tanggal, bahan, qty, dan total','err'); return; }
+  var harga=parseInt(($('f-harga').value||'').replace(/\D/g,''))||0;
+  entries.push({id:'e'+Date.now(),tanggal:tgl,nama_bahan:nama,qty:qty,unit:unit,total:total,keterangan:ket,harga_per_qty:harga});
+  entries.sort(function(a,b){ return a.tanggal.localeCompare(b.tanggal); });
+  saveE();
+  $('f-qty').value=''; $('f-harga').value=''; $('f-total').value=''; $('f-ket').value='';
+  $('f-total').readOnly=false; $('f-total').style.background=''; $('f-total').style.color='';
+  var lbl=$('f-total-lbl'); if(lbl) lbl.textContent='';
+  showFlash('✓ Berhasil disimpan!');
+}
+
+function toggleAddItem(){
+  var row=$('add-item-row');
+  row.style.display = row.style.display==='none' ? 'flex' : 'none';
+  if(row.style.display==='flex') $('new-item-input').focus();
+}
+
+function addItem(){
+  var name=($('new-item-input').value||'').trim();
+  if(!name) return;
+  if(items.indexOf(name)>-1){ showFlash('Bahan sudah ada','err'); return; }
+  items=items.concat([name]).sort(function(a,b){ return a.localeCompare(b); });
+  saveI();
+  $('new-item-input').value='';
+  $('add-item-row').style.display='none';
+  refreshSelects();
+  $('f-bahan').value=name;
+  renderPills();
+  showFlash('✓ "'+name+'" ditambahkan');
+}
+
+// ── Data tab ───────────────────────────────────────────────────────────────
+function getFiltered(){
+  var s=($('filter-search').value||'').toLowerCase();
+  var m=$('filter-month').value;
+  var it=$('filter-item').value;
+  return entries.filter(function(e){
+    if(m && e.tanggal.indexOf(m)!==0) return false;
+    if(it && e.nama_bahan!==it) return false;
+    if(s && e.nama_bahan.toLowerCase().indexOf(s)===-1 && e.keterangan.toLowerCase().indexOf(s)===-1) return false;
+    return true;
+  });
+}
+
+function renderTable(){
+  // Update month filter
+  var months=[...new Set(entries.map(function(e){ return e.tanggal.slice(0,7); }))].sort();
+  var cur=$('filter-month').value;
+  $('filter-month').innerHTML='<option value="">Semua Bulan</option>'+months.map(function(m){
+    var p=m.split('-'); return '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+MO[p[1]]+' '+p[0]+'</option>';
+  }).join('');
+
+  var filtered=getFiltered();
+  var total=filtered.reduce(function(s,e){ return s+e.total; },0);
+  $('tbl-info').innerHTML = filtered.length+' entri &middot; <strong style="color:#0F766E">'+fmt(total)+'</strong>';
+
+  var rows=[].concat(filtered).reverse().map(function(e){
+    return '<tr>'+
+      '<td style="color:#6B7280;font-size:.75rem;white-space:nowrap">'+esc(e.tanggal)+'</td>'+
+      '<td><div style="font-weight:600">'+esc(e.nama_bahan)+'</div>'+(e.keterangan?'<div style="font-size:.72rem;color:#9CA3AF">'+esc(e.keterangan)+'</div>':'')+'</td>'+
+      '<td class="td-r" style="color:#6B7280">'+e.qty+' '+esc(e.unit)+'</td>'+
+      '<td class="td-r" style="font-weight:700;color:#134E4A">'+fmt(e.total)+'</td>'+
+      '<td style="text-align:center;padding:8px 2px;white-space:nowrap">'+
+        '<button class="edit-btn" onclick="editEntry(\''+esc(e.id)+'\')">✏️</button>'+
+        '<button class="del-btn" onclick="confirmDelete(\''+esc(e.id)+'\')">&#215;</button>'+
+      '</td>'+
+      '</tr>';
+  }).join('');
+  $('tbl-body').innerHTML = rows || '<tr><td colspan="5" style="text-align:center;padding:40px;color:#9CA3AF">Tidak ada data</td></tr>';
+}
+
+// ── Delete ─────────────────────────────────────────────────────────────────
+function confirmDelete(id){ pendingId=id; $('modal').classList.add('open'); }
+function cancelDelete(){ pendingId=null; $('modal').classList.remove('open'); }
+function doDelete(){
+  if(!pendingId) return;
+  entries=entries.filter(function(e){ return e.id!==pendingId; });
+  saveE(); pendingId=null;
+  $('modal').classList.remove('open');
+  renderTable();
+  showFlash('Entri dihapus');
+}
+
+// ── Edit ───────────────────────────────────────────────────────────────────
+function editEntry(id){
+  var e=entries.filter(function(x){ return x.id===id; })[0];
+  if(!e) return;
+  editingId=id;
+  $('e-tgl').value=e.tanggal;
+  $('e-bahan').innerHTML=items.map(function(i){
+    return '<option value="'+esc(i)+'"'+(i===e.nama_bahan?' selected':'')+'>'+esc(i)+'</option>';
+  }).join('');
+  $('e-qty').value=e.qty;
+  $('e-unit').value=e.unit;
+  $('e-harga').value=e.harga_per_qty ? toRp(parseInt(e.harga_per_qty)) : '';
+  $('e-total').value=e.total ? toRp(parseInt(e.total)) : '';
+  $('e-ket').value=e.keterangan||'';
+  $('edit-modal').classList.add('open');
+}
+function cancelEdit(){ editingId=null; $('edit-modal').classList.remove('open'); }
+function saveEdit(){
+  if(!editingId) return;
+  var tgl=$('e-tgl').value;
+  var nama=$('e-bahan').value;
+  var qty=parseFloat($('e-qty').value)||0;
+  var unit=$('e-unit').value;
+  var total=parseInt(($('e-total').value||'').replace(/\D/g,''))||0;
+  var harga=parseInt(($('e-harga').value||'').replace(/\D/g,''))||0;
+  var ket=($('e-ket').value||'').trim();
+  if(!tgl||!nama||!qty||!total){ showFlash('⚠ Lengkapi semua field','err'); return; }
+  entries=entries.map(function(e){
+    if(e.id!==editingId) return e;
+    return {id:e.id,tanggal:tgl,nama_bahan:nama,qty:qty,unit:unit,total:total,keterangan:ket,harga_per_qty:harga};
+  });
+  entries.sort(function(a,b){ return a.tanggal.localeCompare(b.tanggal); });
+  saveE();
+  cancelEdit();
+  renderTable();
+  showFlash('✓ Entri diperbarui!');
+}
+
+// ── Analytics ──────────────────────────────────────────────────────────────
+function getMonthly(){
+  var map={};
+  entries.forEach(function(e){ var k=e.tanggal.slice(0,7); map[k]=(map[k]||0)+e.total; });
+  return Object.keys(map).sort().map(function(k){
+    var p=k.split('-');
+    return {label:MO[p[1]]+"'"+p[0].slice(2),total:map[k],key:k};
+  });
+}
+function getTopItems(){
+  var map={};
+  entries.forEach(function(e){ map[e.nama_bahan]=(map[e.nama_bahan]||0)+e.total; });
+  return Object.keys(map).sort(function(a,b){ return map[b]-map[a]; }).slice(0,10).map(function(n){ return {name:n,total:map[n]}; });
+}
+
+function renderAnalytics(){
+  var totalAll=entries.reduce(function(s,e){ return s+e.total; },0);
+  var curM=new Date().toISOString().slice(0,7);
+  var totalCur=entries.filter(function(e){ return e.tanggal.indexOf(curM)===0; }).reduce(function(s,e){ return s+e.total; },0);
+  var top=getTopItems()[0];
+
+  $('stat-total').textContent=fmtM(totalAll);
+  $('stat-total-sub').textContent=entries.length+' entri';
+  $('stat-cur').textContent=fmtM(totalCur);
+  $('stat-cur-sub').textContent=new Date().toLocaleDateString('id-ID',{month:'short',year:'numeric'});
+  $('stat-top').textContent=top?top.name:'-';
+  $('stat-top-sub').textContent=top?fmtM(top.total):'';
+
+  var monthly=getMonthly();
+  if(mChart){mChart.destroy();mChart=null;}
+  mChart=new Chart($('monthly-chart'),{
+    type:'bar',
+    data:{labels:monthly.map(function(m){return m.label;}),datasets:[{data:monthly.map(function(m){return m.total;}),backgroundColor:'#0D9488',borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return fmt(c.parsed.y);}}}},
+      scales:{x:{ticks:{font:{size:9},color:'#9CA3AF',maxRotation:45},grid:{color:'#F5EDE0'}},y:{ticks:{font:{size:9},color:'#9CA3AF',callback:function(v){return(v/1e6).toFixed(0)+'jt';}},grid:{color:'#F5EDE0'}}}}
+  });
+
+  var tops=getTopItems();
+  if(iChart){iChart.destroy();iChart=null;}
+  iChart=new Chart($('item-chart'),{
+    type:'bar',
+    data:{labels:tops.map(function(i){return i.name;}),datasets:[{data:tops.map(function(i){return i.total;}),backgroundColor:'#134E4A',borderRadius:5,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return fmt(c.parsed.x);}}}},
+      scales:{x:{ticks:{font:{size:9},color:'#9CA3AF',callback:function(v){return fmtM(v);}},grid:{color:'#F5EDE0'}},y:{ticks:{font:{size:10},color:'#374151'},grid:{color:'#F5EDE0'}}}}
+  });
+
+  var rows=[].concat(monthly).reverse().map(function(m){
+    var cnt=entries.filter(function(e){ return e.tanggal.indexOf(m.key)===0; }).length;
+    return '<tr><td style="font-weight:600">'+m.label+'</td><td class="td-r" style="color:#6B7280">'+cnt+'</td><td class="td-r" style="font-weight:700;color:#134E4A">'+fmt(m.total)+'</td></tr>';
+  }).join('');
+  $('monthly-tbl').innerHTML=rows;
+  $('monthly-total-cnt').textContent=entries.length;
+  $('monthly-total-sum').textContent=fmt(totalAll);
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────
+function exportCsv(filtered){
+  var header='Tanggal,Nama Bahan,QTY,Unit,Total (Rp),Keterangan';
+  var rows=filtered.map(function(e){
+    return [e.tanggal,e.nama_bahan,e.qty,e.unit,e.total,e.keterangan].map(function(v){
+      return '"'+String(v||'').replace(/"/g,'""')+'"';
+    }).join(',');
+  });
+  var csv='\uFEFF'+header+'\n'+rows.join('\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download='belanja_popkren_'+new Date().toISOString().split('T')[0]+'.csv';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+  showFlash('✓ Tersimpan sebagai CSV');
+}
+
+function exportXlsx(){
+  var filtered=getFiltered();
+  if(typeof XLSX==='undefined'){
+    showFlash('XLSX tidak tersedia, export CSV...','ok');
+    setTimeout(function(){ exportCsv(filtered); },400);
+    return;
+  }
+  try{
+    var rows=filtered.map(function(e){ return {'Tanggal':e.tanggal,'Nama Bahan':e.nama_bahan,'QTY':e.qty,'Unit':e.unit,'Total (Rp)':e.total,'Keterangan':e.keterangan}; });
+    var ws=XLSX.utils.json_to_sheet(rows);
+    ws['!cols']=[{wch:12},{wch:22},{wch:7},{wch:7},{wch:14},{wch:32}];
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Daftar Belanja');
+    var monthly=getMonthly();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(monthly.map(function(m){
+      return {'Bulan':m.label,'Total (Rp)':m.total,'Entri':entries.filter(function(e){ return e.tanggal.indexOf(m.key)===0; }).length};
+    })),'Per Bulan');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(getTopItems().map(function(i){ return {'Nama Bahan':i.name,'Total (Rp)':i.total}; })),'Per Bahan');
+    XLSX.writeFile(wb,'belanja_popkren_'+new Date().toISOString().split('T')[0]+'.xlsx');
+  }catch(err){ showFlash('Export gagal: '+err.message,'err'); }
+}
+
+// ── Backup / Restore / Reset ───────────────────────────────────────────────
+function exportBackup(){
+  var payload={version:2,exported:new Date().toISOString(),entries:entries,items:items};
+  var json=JSON.stringify(payload,null,2);
+  var blob=new Blob([json],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  var date=new Date().toISOString().split('T')[0];
+  a.href=url; a.download='popkren_backup_'+date+'.json';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+  showFlash('✓ Backup berhasil di-download!');
+}
+
+function importBackup(input){
+  var file=input.files[0];
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var data=JSON.parse(ev.target.result);
+      if(!data.entries||!Array.isArray(data.entries)) throw new Error('Format file tidak valid');
+      entries=data.entries;
+      items=data.items&&Array.isArray(data.items)?data.items:DEF_ITEMS.slice();
+      saveE(); saveI();
+      refreshSelects(); renderPills();
+      var stat=$('import-status');
+      stat.innerHTML='<span style="color:#0F766E;font-weight:700">✓ Berhasil restore '+entries.length+' entri</span>';
+      setTimeout(function(){ stat.innerHTML=''; },4000);
+      showFlash('✓ Data berhasil di-restore!');
+    }catch(err){
+      $('import-status').innerHTML='<span style="color:#DC2626;font-weight:700">✗ Error: '+err.message+'</span>';
+      showFlash('Gagal import: '+err.message,'err');
+    }
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+function confirmReset(){ $('reset-modal').classList.add('open'); }
+function cancelReset(){ $('reset-modal').classList.remove('open'); }
+function doReset(){
+  entries=HIST.slice();
+  saveE();
+  $('reset-modal').classList.remove('open');
+  showFlash('✓ Data direset ke awal');
+}
+
+// ── Start ──────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

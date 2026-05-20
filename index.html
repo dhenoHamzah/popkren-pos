@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PopKren">
+<meta name="theme-color" content="#b8860b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>PopKren POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#b8860b;--gold-light:#d4a847;--gold-pale:#f5edcc;
+  --bg:#faf7f0;--bg2:#fff9f0;--bg3:#f0e8d0;--white:#ffffff;
+  --border:rgba(184,134,11,0.18);--border-strong:rgba(184,134,11,0.35);
+  --text:#1a1200;--text-mid:#5a4400;--text-dim:#a08840;
+  --red:#c0392b;--shadow:0 2px 12px rgba(184,134,11,0.1);--shadow-lg:0 8px 32px rgba(184,134,11,0.15);
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;min-height:-webkit-fill-available;}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow);}
+.topbar-brand{font-family:'Cinzel',serif;font-size:18px;font-weight:700;background:linear-gradient(135deg,#7a5c00,#b8860b,#d4a847,#b8860b,#7a5c00);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 4s linear infinite;letter-spacing:3px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.topbar-date{font-size:10px;color:var(--text-dim);font-weight:600;}
+.btn-save-load{font-size:10px;padding:5px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--gold-pale);color:var(--gold);cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;}
+.tabs{display:flex;background:var(--white);border-bottom:2px solid var(--border);padding:0 12px;gap:0;overflow-x:auto;position:sticky;top:52px;z-index:90;box-shadow:0 2px 8px rgba(184,134,11,0.07);}
+/* Bottom tab bar on mobile */
+.bottom-tabs{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--border);z-index:90;box-shadow:0 -4px 16px rgba(0,0,0,0.08);padding-bottom:env(safe-area-inset-bottom);}
+.bottom-tab{flex:1;padding:8px 4px 6px;font-size:9px;font-weight:700;letter-spacing:0.5px;color:var(--text-dim);border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;text-transform:uppercase;font-family:'Nunito',sans-serif;transition:color 0.2s;position:relative;}
+.bottom-tab .btab-icon{font-size:18px;line-height:1;transition:transform 0.2s;}
+.bottom-tab.active{color:var(--gold);}
+.bottom-tab.active .btab-icon{transform:translateY(-2px);}
+.bottom-tab.active::before{
+  content:'';
+  position:absolute;
+  top:0;left:50%;
+  transform:translateX(-50%);
+  width:32px;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--gold-light));
+  border-radius:0 0 4px 4px;
+}
+.bottom-tab.active::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(to bottom,rgba(196,154,44,0.08),transparent);
+  border-radius:4px;
+  pointer-events:none;
+}
+@media(max-width:760px){
+  .tabs{display:none;}
+  .bottom-tabs{display:flex;}
+  .panel{padding-bottom:72px;}
+}
+.tab{padding:11px 16px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--text-dim);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color 0.2s,border-color 0.2s;text-transform:uppercase;font-family:'Nunito',sans-serif;}
+.tab:hover{color:var(--gold)}.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.panel{display:none;padding:16px;max-width:900px;margin:0 auto;animation:fadeUp 0.4s ease;padding-bottom:80px;}
+.panel.active{display:block;}
+.kasir-layout{display:grid;grid-template-columns:1fr 300px;gap:14px;}
+@media(max-width:680px){.kasir-layout{grid-template-columns:1fr;}}
+.section-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow);}
+.section-label{font-family:'Cinzel',serif;font-size:9px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;}
+.customer-row{display:flex;gap:8px;align-items:center;}
+.customer-select{flex:1;border:1px solid var(--border-strong);border-radius:8px;padding:9px 12px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;color:var(--text);background:var(--bg);outline:none;cursor:pointer;}
+.customer-select:focus{border-color:var(--gold);}
+.btn-add-customer{padding:9px 13px;background:var(--gold-pale);border:1px solid var(--border-strong);border-radius:8px;font-size:17px;cursor:pointer;color:var(--gold);line-height:1;}
+.product-list{display:flex;flex-direction:column;gap:6px;}
+.flavor-block{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);}
+.flavor-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg3);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+.flavor-head-name{font-family:'Cinzel',serif;font-size:11px;letter-spacing:1.5px;color:var(--text-mid);flex:1;}
+.flavor-head-toggle{color:var(--text-dim);font-size:14px;transition:transform 0.25s;}
+.flavor-block.open .flavor-head-toggle{transform:rotate(180deg);}
+.flavor-items{max-height:0;overflow:hidden;transition:max-height 0.3s ease;}
+.flavor-block.open .flavor-items{max-height:500px;}
+.prod-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(184,134,11,0.07);}
+.prod-row:last-child{border-bottom:none;}
+.prod-name{flex:1;font-size:13px;font-weight:600;color:var(--text);}
+.prod-price{font-size:11px;color:var(--gold);font-weight:600;min-width:54px;text-align:right;}
+.qty-ctrl{display:flex;align-items:center;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;}
+.qty-btn{width:30px;height:30px;background:var(--bg3);border:none;color:var(--gold);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;font-weight:700;}
+.qty-btn:active{background:var(--gold-pale);}
+.qty-num{width:34px;height:30px;text-align:center;border:none;border-left:1px solid var(--border);border-right:1px solid var(--border);font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:var(--text);background:var(--white);outline:none;}
+.qty-num::-webkit-inner-spin-button,.qty-num::-webkit-outer-spin-button{-webkit-appearance:none;}
+.order-panel{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:var(--shadow-lg);position:sticky;top:68px;max-height:calc(100vh - 88px);display:flex;flex-direction:column;}
+.order-title{font-family:'Cinzel',serif;font-size:10px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+.order-customer-name{font-size:13px;font-weight:700;color:var(--text-mid);margin-bottom:8px;padding:5px 10px;background:var(--bg3);border-radius:6px;text-align:center;min-height:28px;}
+.order-items{flex:1;overflow-y:auto;margin-bottom:10px;min-height:60px;}
+.order-empty{text-align:center;color:var(--text-dim);font-size:12px;padding:20px 0;font-style:italic;}
+.order-item{display:flex;align-items:center;padding:5px 0;border-bottom:1px dashed var(--border);font-size:12px;animation:slideIn 0.2s ease;}
+.order-item:last-child{border-bottom:none;}
+.order-item-name{flex:1;color:var(--text);line-height:1.3;}
+.order-item-qty{color:var(--text-dim);font-size:11px;margin:0 5px;}
+.order-item-sub{color:var(--gold);font-weight:700;white-space:nowrap;}
+.order-divider{height:1px;background:linear-gradient(90deg,transparent,var(--gold-light),transparent);margin:6px 0;}
+.order-total-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;}
+.order-total-row.grand{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);font-weight:700;padding-top:6px;border-top:1px solid var(--border);margin-top:3px;}
+.btn-checkout{width:100%;padding:12px;background:linear-gradient(135deg,var(--gold),var(--gold-light));border:none;border-radius:10px;font-family:'Cinzel',serif;font-size:12px;letter-spacing:2px;color:#fff;font-weight:700;cursor:pointer;margin-top:10px;text-shadow:0 1px 2px rgba(0,0,0,0.2);}
+.btn-checkout:disabled{opacity:0.35;cursor:not-allowed;}
+.btn-reset-order{width:100%;margin-top:6px;padding:8px;background:transparent;border:1px solid rgba(0,0,0,0.08);border-radius:8px;font-size:11px;color:var(--text-dim);cursor:pointer;letter-spacing:1px;text-transform:uppercase;font-family:'Nunito',sans-serif;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--white);border-radius:16px;padding:22px 20px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:fadeUp 0.3s ease;max-height:90vh;overflow-y:auto;}
+.struk-header{text-align:center;margin-bottom:14px;}
+.struk-brand{font-family:'Cinzel',serif;font-size:20px;font-weight:700;color:var(--gold);letter-spacing:4px;}
+.struk-sub{font-size:9px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;}
+.struk-divider{border:none;border-top:1px dashed var(--border-strong);margin:10px 0;}
+.struk-meta{font-size:11px;color:var(--text-mid);margin-bottom:3px;}
+.struk-item{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dotted var(--border);}
+.struk-item:last-child{border-bottom:none;}
+.struk-item-name{color:var(--text);flex:1;}
+.struk-item-detail{color:var(--text-dim);font-size:10px;margin-left:6px;}
+.struk-item-total{color:var(--gold);font-weight:700;white-space:nowrap;margin-left:6px;}
+.struk-total{display:flex;justify-content:space-between;font-family:'Cinzel',serif;font-size:14px;color:var(--gold);font-weight:700;padding-top:8px;}
+.struk-footer{text-align:center;font-size:10px;color:var(--text-dim);margin-top:12px;font-style:italic;}
+.modal-actions{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;}
+.btn-modal{flex:1;padding:10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;font-family:'Nunito',sans-serif;}
+.btn-modal.primary{background:var(--gold);color:white;}
+.btn-modal.secondary{background:var(--bg3);color:var(--text-mid);border:1px solid var(--border);}
+.riwayat-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.rekap-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.rekap-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);text-align:center;}
+.rekap-card-val{font-family:'Cinzel',serif;font-size:18px;font-weight:700;color:var(--gold);line-height:1;}
+.rekap-card-label{font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-top:3px;}
+.tx-list{display:flex;flex-direction:column;gap:8px;}
+.tx-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);}
+.tx-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;}
+.tx-card-customer{font-size:13px;font-weight:700;color:var(--text);flex:1;}
+.tx-card-time{font-size:10px;color:var(--text-dim);}
+.tx-card-total{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);font-weight:700;}
+.tx-card-items{font-size:11px;color:var(--text-mid);line-height:1.6;}
+.tx-empty{text-align:center;color:var(--text-dim);font-size:13px;padding:40px 0;font-style:italic;}
+.reseller-list{display:flex;flex-direction:column;gap:8px;}
+.reseller-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;}
+.reseller-rank{font-family:'Cinzel',serif;font-size:16px;font-weight:700;color:var(--gold-light);min-width:28px;text-align:center;}
+.reseller-rank.gold{color:#FFD700;}.reseller-rank.silver{color:#C0C0C0;}.reseller-rank.bronze{color:#CD7F32;}
+.reseller-info{flex:1;}
+.reseller-name{font-size:13px;font-weight:700;color:var(--text);}
+.reseller-stats{font-size:10px;color:var(--text-dim);margin-top:2px;}
+.reseller-total{text-align:right;}
+.reseller-total-val{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);font-weight:700;}
+.reseller-total-pcs{font-size:10px;color:var(--text-dim);}
+.reseller-bar-wrap{margin-top:5px;height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+.reseller-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-light));border-radius:2px;transition:width 0.5s ease;}
+.btn-export{padding:7px 13px;background:var(--white);border:1px solid var(--border-strong);border-radius:8px;font-size:11px;font-weight:700;color:var(--gold);cursor:pointer;letter-spacing:1px;text-transform:uppercase;font-family:'Nunito',sans-serif;}
+.input-field{width:100%;border:1px solid var(--border-strong);border-radius:8px;padding:10px 12px;font-family:'Nunito',sans-serif;font-size:14px;color:var(--text);background:var(--bg);outline:none;transition:border-color 0.2s;margin-top:6px;}
+.input-field:focus{border-color:var(--gold);}
+.modal-title{font-family:'Cinzel',serif;font-size:13px;letter-spacing:2px;color:var(--gold);margin-bottom:4px;}
+.install-banner{display:none;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:white;padding:10px 16px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;}
+
+/* ── VIEW TOGGLE ── */
+.view-toggle-btn{padding:5px 12px;border:1px solid var(--border-strong);border-radius:20px;font-size:11px;font-weight:700;color:var(--text-dim);background:var(--white);cursor:pointer;font-family:'Nunito',sans-serif;transition:all 0.15s;}
+.view-toggle-btn.active{background:var(--gold);color:white;border-color:var(--gold);}
+
+/* ── TILES VIEW ── */
+.product-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;padding:4px 0;}
+.tile-flavor-label{grid-column:1/-1;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;padding:8px 4px 2px;border-top:1px solid var(--border);margin-top:4px;}
+.tile-flavor-label:first-child{border-top:none;margin-top:0;}
+.prod-tile{position:relative;background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:12px 8px 10px;text-align:center;cursor:pointer;transition:all 0.18s;user-select:none;-webkit-tap-highlight-color:transparent;}
+.prod-tile:active{transform:scale(0.94);}
+.prod-tile.has-qty{border-color:var(--gold);background:var(--gold-pale);}
+.prod-tile .tile-name{font-size:11px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:5px;}
+.prod-tile .tile-price{font-size:10px;color:var(--gold);font-weight:600;}
+.prod-tile .tile-badge{position:absolute;top:-7px;right:-7px;background:var(--gold);color:white;border-radius:50%;width:22px;height:22px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(184,134,11,0.4);animation:popIn 0.2s ease;}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.prod-tile .tile-tap-hint{font-size:18px;margin-bottom:6px;}
+
+/* ── THEME SWATCHES ── */
+.theme-swatch{cursor:pointer;border-radius:12px;padding:6px;border:2px solid transparent;transition:all 0.2s;}
+.theme-swatch.active{border-color:var(--gold);background:var(--gold-glow,#fdf3dc);}
+.theme-swatch:hover{transform:scale(1.05);}
+.period-btn{padding:6px 12px;border:1px solid var(--border-strong);border-radius:20px;font-size:11px;font-weight:700;color:var(--text-dim);background:var(--white);cursor:pointer;font-family:'Nunito',sans-serif;transition:all 0.15s;}
+.period-btn.active{background:var(--gold);color:white;border-color:var(--gold);}
+.period-btn:hover:not(.active){border-color:var(--gold);color:var(--gold);}
+.rank-bar-wrap{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:4px;}
+.rank-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-light));transition:width 0.5s ease;}
+</style>
+</head>
+<body>
+
+<div class="install-banner" id="installBanner" onclick="installPWA()">
+  📲 Tap untuk Install PopKren di Homescreen
+</div>
+
+<div class="topbar">
+  <div class="topbar-brand">PopKren</div>
+  <div class="topbar-right">
+    <div id="syncStatus" style="font-size:10px;padding:4px 10px;border-radius:12px;background:rgba(184,134,11,0.1);color:var(--text-dim);font-weight:600;">⏳ Connecting...</div>
+    <div class="topbar-date" id="topbarDate"></div>
+    <button class="btn-save-load" onclick="openDataModal()">💾 Data</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('kasir',this)">🛒 Kasir</button>
+  <button class="tab" onclick="switchTab('riwayat',this)">📋 Riwayat</button>
+  <button class="tab" onclick="switchTab('analytics',this)">📊 Analitik</button>
+  <button class="tab" onclick="switchTab('reseller',this)">🏆 Reseller</button>
+  <button class="tab" onclick="switchTab('inventory',this)">📦 Inventori</button>
+  <button class="tab" onclick="switchTab('settings',this)">⚙️ Pengaturan</button>
+</div>
+
+<!-- Bottom tab bar (mobile) -->
+<div class="bottom-tabs" id="bottomTabs">
+  <button class="bottom-tab active" onclick="switchTab('kasir',this)" data-tab="kasir">
+    <span class="btab-icon">🛒</span>Kasir
+  </button>
+  <button class="bottom-tab" onclick="switchTab('riwayat',this)" data-tab="riwayat">
+    <span class="btab-icon">📋</span>Riwayat
+  </button>
+  <button class="bottom-tab" onclick="switchTab('analytics',this)" data-tab="analytics">
+    <span class="btab-icon">📊</span>Analitik
+  </button>
+  <button class="bottom-tab" onclick="switchTab('reseller',this)" data-tab="reseller">
+    <span class="btab-icon">🏆</span>Reseller
+  </button>
+  <button class="bottom-tab" onclick="switchTab('inventory',this)" data-tab="inventory">
+    <span class="btab-icon">📦</span>Inventori
+  </button>
+  <button class="bottom-tab" onclick="switchTab('settings',this)" data-tab="settings">
+    <span class="btab-icon">⚙️</span>Setting
+    <button class="bottom-tab" id="btab-belanja" onclick="switchTab('belanja')">
+  <span class="btab-icon">🛒</span>
+  BELANJA
+  </button>
+</div>
+
+<!-- ══ KASIR ══ -->
+<div class="panel active" id="panel-kasir">
+  <div class="kasir-layout">
+    <div>
+      <div class="section-card">
+        <div class="section-label">Customer / Reseller</div>
+        <div class="customer-row">
+          <div style="flex:1;position:relative;">
+            <input type="text" id="customerSearch" class="customer-select"
+              placeholder="🔍 Cari atau pilih reseller..."
+              autocomplete="off"
+              oninput="onCustomerSearch(this.value)"
+              onfocus="onCustomerSearch(this.value)"
+              onblur="hideDropdown()"
+              style="width:100%;cursor:text;">
+            <div id="customerDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:white;border:1px solid var(--border-strong);border-radius:0 0 10px 10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:50;max-height:200px;overflow-y:auto;"></div>
+          </div>
+          <button class="btn-add-customer" onclick="openAddCustomer()" title="Tambah reseller baru">＋</button>
+        </div>
+      </div>
+      <!-- View toggle -->
+      <div style="display:flex;gap:6px;margin-bottom:10px;align-items:center;">
+        <span style="font-size:10px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;font-weight:600;">Tampilan:</span>
+        <button id="btnViewList" onclick="setProductView('list')" class="view-toggle-btn active">☰ List</button>
+        <button id="btnViewTiles" onclick="setProductView('tiles')" class="view-toggle-btn">⊞ Tiles</button>
+      </div>
+      <div class="product-list" id="productList"></div>
+    </div>
+    <div class="order-panel">
+      <div class="order-title">✦ Order</div>
+      <div class="order-customer-name" id="orderCustomerName">—</div>
+      <div class="order-items" id="orderItems"><div class="order-empty">Belum ada item</div></div>
+      <div class="order-divider"></div>
+      <div class="order-total-row"><span>Total Pcs</span><span id="orderTotalPcs">0 pcs</span></div>
+      <div class="order-total-row grand"><span>Total</span><span id="orderTotalRp">Rp0</span></div>
+      <button class="btn-checkout" id="btnCheckout" onclick="checkout()" disabled>Proses Order</button>
+      <button class="btn-reset-order" onclick="resetOrder()">↺ Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RIWAYAT ══ -->
+<div class="panel" id="panel-riwayat">
+  <div class="riwayat-header">
+    <div style="font-family:'Cinzel',serif;font-size:12px;color:var(--gold);letter-spacing:2px;">📋 RIWAYAT TRANSAKSI</div>
+    <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="section-card" style="margin-bottom:12px;padding:12px 14px;">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="riwayatPeriodBtns">
+      <button class="period-btn active" onclick="setRiwayatPeriod('today',this)">Hari Ini</button>
+      <button class="period-btn" onclick="setRiwayatPeriod('yesterday',this)">Kemarin</button>
+      <button class="period-btn" onclick="setRiwayatPeriod('week',this)">7 Hari</button>
+      <button class="period-btn" onclick="setRiwayatPeriod('month',this)">30 Hari</button>
+      <button class="period-btn" onclick="setRiwayatPeriod('all',this)">Semua</button>
+      <button class="period-btn" onclick="setRiwayatPeriod('custom',this)">📅 Pilih Tanggal</button>
+    </div>
+    <div id="riwayatCustomRange" style="display:none;flex-direction:column;gap:8px;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="date" id="riwayatFrom" style="flex:1;min-width:130px;border:1px solid var(--border-strong);border-radius:7px;padding:7px 10px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text);background:var(--bg);outline:none;">
+        <span style="color:var(--text-dim);font-size:12px;">s/d</span>
+        <input type="date" id="riwayatTo" style="flex:1;min-width:130px;border:1px solid var(--border-strong);border-radius:7px;padding:7px 10px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text);background:var(--bg);outline:none;">
+        <button onclick="renderRiwayat()" style="padding:7px 14px;background:var(--gold);border:none;border-radius:7px;color:white;font-size:12px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;">Tampilkan</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text-dim);margin-top:6px;" id="riwayatDate"></div>
+  </div>
+
+  <div class="rekap-cards">
+    <div class="rekap-card"><div class="rekap-card-val" id="rekapTx">0</div><div class="rekap-card-label">Transaksi</div></div>
+    <div class="rekap-card"><div class="rekap-card-val" id="rekapPcs">0</div><div class="rekap-card-label">Total Pcs</div></div>
+    <div class="rekap-card"><div class="rekap-card-val" id="rekapOmzet" style="font-size:13px;">Rp0</div><div class="rekap-card-label">Omzet</div></div>
+  </div>
+  <div class="tx-list" id="txList"><div class="tx-empty">Belum ada transaksi</div></div>
+</div>
+
+<!-- ══ ANALYTICS ══ -->
+<div class="panel" id="panel-analytics">
+  <div style="font-family:'Cinzel',serif;font-size:12px;color:var(--gold);letter-spacing:2px;margin-bottom:14px;">📊 ANALITIK PENJUALAN</div>
+
+  <!-- Filter -->
+  <div class="section-card" style="margin-bottom:12px;">
+    <div class="section-label">Periode</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="periodBtns">
+      <button class="period-btn active" onclick="setPeriod('today',this)">Hari Ini</button>
+      <button class="period-btn" onclick="setPeriod('week',this)">7 Hari</button>
+      <button class="period-btn" onclick="setPeriod('month',this)">30 Hari</button>
+      <button class="period-btn" onclick="setPeriod('thismonth',this)">Bulan Ini</button>
+      <button class="period-btn" onclick="setPeriod('year',this)">Tahun Ini</button>
+      <button class="period-btn" onclick="setPeriod('custom',this)">Custom</button>
+    </div>
+    <div id="customRange" style="display:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <input type="date" id="dateFrom" style="flex:1;min-width:120px;border:1px solid var(--border-strong);border-radius:7px;padding:7px 10px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text);background:var(--bg);outline:none;">
+      <span style="color:var(--text-dim);font-size:12px;">s/d</span>
+      <input type="date" id="dateTo" style="flex:1;min-width:120px;border:1px solid var(--border-strong);border-radius:7px;padding:7px 10px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text);background:var(--bg);outline:none;">
+      <button onclick="renderAnalytics()" style="padding:7px 14px;background:var(--gold);border:none;border-radius:7px;color:white;font-size:12px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;">Tampilkan</button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="rekap-cards" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px;">
+    <div class="rekap-card"><div class="rekap-card-val" id="a_omzet" style="font-size:15px;">Rp0</div><div class="rekap-card-label">Omzet</div></div>
+    <div class="rekap-card"><div class="rekap-card-val" id="a_pcs">0</div><div class="rekap-card-label">Total Pcs</div></div>
+    <div class="rekap-card"><div class="rekap-card-val" id="a_tx">0</div><div class="rekap-card-label">Transaksi</div></div>
+    <div class="rekap-card"><div class="rekap-card-val" id="a_avg" style="font-size:15px;">Rp0</div><div class="rekap-card-label">Avg/Transaksi</div></div>
+  </div>
+
+  <!-- Omzet Chart -->
+  <div class="section-card" style="margin-bottom:12px;">
+    <div class="section-label">Omzet Harian</div>
+    <div style="position:relative;height:140px;margin-top:8px;">
+      <canvas id="omzetChart" style="width:100%;height:140px;"></canvas>
+      <div id="omzetEmpty" style="display:none;text-align:center;color:var(--text-dim);font-size:12px;padding:40px 0;font-style:italic;">Tidak ada data</div>
+    </div>
+  </div>
+
+  <!-- Fast Moving -->
+  <div class="section-card" style="margin-bottom:12px;">
+    <div class="section-label">🔥 Produk Terlaris (Fast Moving)</div>
+    <div id="fastMoving" style="margin-top:8px;"></div>
+  </div>
+
+  <!-- Omzet per Varian -->
+  <div class="section-card">
+    <div class="section-label">💰 Omzet per Varian</div>
+    <div id="omzetVariant" style="margin-top:8px;"></div>
+  </div>
+</div>
+
+<!-- ══ RESELLER ══ -->
+<div class="panel" id="panel-reseller">
+  <div class="riwayat-header">
+    <div style="font-family:'Cinzel',serif;font-size:12px;color:var(--gold);letter-spacing:2px;">🏆 RESELLER</div>
+    <button class="btn-export" onclick="exportResellerCSV()">⬇ Export CSV</button>
+  </div>
+  <div class="reseller-list" id="resellerList"><div class="tx-empty">Belum ada data reseller</div></div>
+</div>
+
+<!-- ══ INVENTORI ══ -->
+<div class="panel" id="panel-inventory">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+    <div style="font-family:'Cinzel',serif;font-size:12px;color:var(--gold);letter-spacing:2px;">📦 INVENTORI PRODUK</div>
+    <button onclick="openAddFlavor()" style="padding:8px 14px;background:linear-gradient(135deg,var(--gold),var(--gold-light));border:none;border-radius:8px;color:white;font-size:11px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;letter-spacing:1px;">+ Varian Baru</button>
+  </div>
+  <div id="inventoryList"></div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div class="panel" id="panel-settings">
+  <div style="font-family:'Cinzel',serif;font-size:12px;color:var(--gold);letter-spacing:2px;margin-bottom:16px;">⚙️ PENGATURAN TOKO</div>
+
+  <!-- Logo -->
+  <div class="section-card">
+    <div class="section-label">Logo Toko</div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div id="logoPreview" style="width:72px;height:72px;border-radius:10px;border:2px dashed var(--border-strong);display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg3);flex-shrink:0;">
+        <span style="font-size:10px;color:var(--text-dim);text-align:center;">No Logo</span>
+      </div>
+      <div style="flex:1;">
+        <label style="display:block;padding:9px 14px;background:var(--gold-pale);border:1px solid var(--border-strong);border-radius:8px;font-size:12px;color:var(--gold);cursor:pointer;font-weight:700;text-align:center;">
+          📷 Upload Logo
+          <input type="file" accept="image/*" onchange="uploadLogo(event)" style="display:none;">
+        </label>
+        <button onclick="removeLogo()" style="margin-top:6px;width:100%;padding:7px;background:transparent;border:1px solid rgba(192,57,43,0.25);border-radius:8px;font-size:11px;color:var(--red);cursor:pointer;font-family:'Nunito',sans-serif;">Hapus Logo</button>
+      </div>
+    </div>
+  </div>
+<div class="panel" id="panel-belanja">
+  <div class="section-card" style="padding: 0; overflow: hidden; height: 80vh; background: #F0FDFA;">
+    <iframe src="popkren-belanja.html" style="width: 100%; height: 100%; border: none;"></iframe>
+  </div>
+</div>
+  <!-- Info Toko -->
+  <div class="section-card">
+    <div class="section-label">Info Toko</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div>
+        <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">Nama Toko</div>
+        <input class="input-field" type="text" id="s_storeName" placeholder="PopKren" style="margin-top:0;">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">Nomor WA / Telepon</div>
+        <input class="input-field" type="tel" id="s_storePhone" placeholder="+6289671526575" style="margin-top:0;">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">Alamat (opsional)</div>
+        <input class="input-field" type="text" id="s_storeAddress" placeholder="Alamat toko..." style="margin-top:0;">
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Struk -->
+  <div class="section-card">
+    <div class="section-label">Footer Struk</div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">Teks yang muncul di bagian bawah struk</div>
+    <textarea id="s_footer" rows="3"
+      style="width:100%;border:1px solid var(--border-strong);border-radius:8px;padding:10px 12px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text);background:var(--bg);outline:none;resize:none;line-height:1.5;"
+      placeholder="Syukron Wa Jazakumullahu Khoiron Katsiron"></textarea>
+  </div>
+
+  <!-- Output Struk -->
+  <div class="section-card">
+    <div class="section-label">Format Output Nota</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="radio" name="outputFormat" value="image" id="fmt_image" style="accent-color:var(--gold);">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">🖼 Gambar Struk</div>
+          <div style="font-size:11px;color:var(--text-dim);">Download gambar PNG, bisa di-share ke WA</div>
+        </div>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="radio" name="outputFormat" value="text" id="fmt_text" style="accent-color:var(--gold);" checked>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">💬 Teks WA</div>
+          <div style="font-size:11px;color:var(--text-dim);">Kirim teks nota langsung ke WA reseller</div>
+        </div>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;border:1px solid var(--border);border-radius:8px;">
+        <input type="radio" name="outputFormat" value="both" id="fmt_both" style="accent-color:var(--gold);">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">🖼+💬 Dua-duanya</div>
+          <div style="font-size:11px;color:var(--text-dim);">Download gambar + buka WA sekaligus</div>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <button onclick="saveSettings()" style="width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),var(--gold-light));border:none;border-radius:12px;font-family:'Cinzel',serif;font-size:12px;letter-spacing:2px;color:white;font-weight:700;cursor:pointer;margin-top:4px;">
+    ✓ Simpan Pengaturan
+  </button>
+
+  <!-- Theme Picker -->
+  <div class="section-card" style="margin-top:14px;">
+    <div class="section-label">🎨 Tema Warna</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px;" id="themePicker">
+      <div class="theme-swatch active" data-theme="gold" onclick="applyTheme('gold',this)" title="Gold Classic">
+        <div style="background:linear-gradient(135deg,#b8860b,#e2b84a);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Gold</div>
+      </div>
+      <div class="theme-swatch" data-theme="emerald" onclick="applyTheme('emerald',this)" title="Emerald">
+        <div style="background:linear-gradient(135deg,#1a7a4a,#2ecc71);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Emerald</div>
+      </div>
+      <div class="theme-swatch" data-theme="ocean" onclick="applyTheme('ocean',this)" title="Ocean Blue">
+        <div style="background:linear-gradient(135deg,#1a4a8a,#2980b9);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Ocean</div>
+      </div>
+      <div class="theme-swatch" data-theme="rose" onclick="applyTheme('rose',this)" title="Rose">
+        <div style="background:linear-gradient(135deg,#a0285a,#e91e8c);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Rose</div>
+      </div>
+      <div class="theme-swatch" data-theme="purple" onclick="applyTheme('purple',this)" title="Purple">
+        <div style="background:linear-gradient(135deg,#5b2d8e,#9b59b6);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Purple</div>
+      </div>
+      <div class="theme-swatch" data-theme="slate" onclick="applyTheme('slate',this)" title="Slate Dark">
+        <div style="background:linear-gradient(135deg,#2c3e50,#546e7a);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Slate</div>
+      </div>
+      <div class="theme-swatch" data-theme="terracotta" onclick="applyTheme('terracotta',this)" title="Terracotta">
+        <div style="background:linear-gradient(135deg,#b5451b,#e07040);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Terra</div>
+      </div>
+      <div class="theme-swatch" data-theme="teal" onclick="applyTheme('teal',this)" title="Teal">
+        <div style="background:linear-gradient(135deg,#0e6b6b,#1abc9c);border-radius:10px;height:40px;"></div>
+        <div style="font-size:10px;text-align:center;margin-top:4px;font-weight:600;color:var(--text-mid);">Teal</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD FLAVOR MODAL ══ -->
+<div class="modal-overlay" id="addFlavorModal">
+  <div class="modal">
+    <div class="modal-title">➕ Tambah Varian Baru</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-top:8px;">Nama varian (contoh: Matcha, Strawberry):</p>
+    <input class="input-field" type="text" id="newFlavorName" placeholder="Nama varian..." style="margin-top:4px;">
+    <div class="modal-actions" style="margin-top:12px;">
+      <button class="btn-modal secondary" onclick="closeAddFlavor()">Batal</button>
+      <button class="btn-modal primary" onclick="saveFlavor()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD/EDIT ITEM MODAL ══ -->
+<div class="modal-overlay" id="editItemModal">
+  <div class="modal">
+    <div class="modal-title" id="editItemTitle">Tambah Produk</div>
+    <input type="hidden" id="editItemFlavorId">
+    <input type="hidden" id="editItemSku">
+
+    <p style="font-size:12px;color:var(--text-dim);margin-top:8px;">Nama Produk:</p>
+    <input class="input-field" type="text" id="editItemName" placeholder="cth: Royal Cheese 250g Pouch" style="margin-top:4px;">
+
+    <p style="font-size:12px;color:var(--text-dim);margin-top:10px;">SKU (kode unik, opsional):</p>
+    <input class="input-field" type="text" id="editItemSkuInput" placeholder="cth: RC-250P" style="margin-top:4px;">
+
+    <p style="font-size:12px;color:var(--text-dim);margin-top:10px;">Harga Reseller (Rp):</p>
+    <input class="input-field" type="number" id="editItemPrice" placeholder="0" style="margin-top:4px;">
+
+    <div class="modal-actions" style="margin-top:12px;flex-wrap:wrap;gap:6px;">
+      <button class="btn-modal secondary" onclick="closeEditItem()">Batal</button>
+      <button class="btn-modal secondary" id="btnDeleteItem" onclick="deleteItem()" style="color:var(--red);">🗑 Hapus</button>
+      <button class="btn-modal primary" onclick="saveItem()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT FLAVOR NAME MODAL ══ -->
+<div class="modal-overlay" id="editFlavorModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Nama Varian</div>
+    <input type="hidden" id="editFlavorId">
+    <p style="font-size:12px;color:var(--text-dim);margin-top:8px;">Nama Varian:</p>
+    <input class="input-field" type="text" id="editFlavorName" style="margin-top:4px;">
+    <div class="modal-actions" style="margin-top:12px;flex-wrap:wrap;gap:6px;">
+      <button class="btn-modal secondary" onclick="closeEditFlavor()">Batal</button>
+      <button class="btn-modal secondary" onclick="deleteFlavor()" style="color:var(--red);">🗑 Hapus Varian</button>
+      <button class="btn-modal primary" onclick="saveFlavorName()">Simpan</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="previewModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="modal-title">📋 Pratinjau Nota</div>
+      <span style="font-size:10px;color:var(--text-dim);" id="previewMode"></span>
+    </div>
+    <div style="margin-bottom:10px;">
+      <div class="section-label">Reseller</div>
+      <div style="position:relative;">
+        <input type="text" id="previewCustomer" class="customer-select"
+          placeholder="🔍 Cari reseller..."
+          autocomplete="off"
+          oninput="onPreviewCustomerSearch(this.value)"
+          onfocus="onPreviewCustomerSearch(this.value)"
+          onblur="hidePreviewDropdown()"
+          style="width:100%;cursor:text;font-size:13px;">
+        <div id="previewCustomerDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:white;border:1px solid var(--border-strong);border-radius:0 0 10px 10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:50;max-height:180px;overflow-y:auto;"></div>
+      </div>
+    </div>
+    <div id="previewItems" style="margin-bottom:8px;max-height:280px;overflow-y:auto;"></div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <select id="addItemSku" style="flex:1;border:1px solid var(--border-strong);border-radius:7px;padding:7px 8px;font-size:11px;color:var(--text);background:var(--bg);font-family:'Nunito',sans-serif;outline:none;"></select>
+      <button onclick="addPreviewItem()" style="padding:7px 12px;background:var(--gold-pale);border:1px solid var(--border-strong);border-radius:7px;font-size:12px;color:var(--gold);cursor:pointer;font-weight:700;">Tambah</button>
+    </div>
+    <div class="struk-divider"></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-bottom:3px;"><span>Total Pcs</span><span id="previewTotalPcs" style="font-weight:700;color:var(--text);">0 pcs</span></div>
+    <div style="display:flex;justify-content:space-between;font-family:'Cinzel',serif;font-size:15px;color:var(--gold);font-weight:700;margin-bottom:12px;"><span>Total</span><span id="previewTotalRp">Rp0</span></div>
+    <div class="modal-actions">
+      <button class="btn-modal secondary" onclick="closePreview()">Batal</button>
+      <button class="btn-modal primary" onclick="saveNota()">✓ Simpan Nota</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STRUK ══ -->
+<div class="modal-overlay" id="strukModal">
+  <div class="modal">
+    <div class="struk-header">
+      <div class="struk-brand">PopKren</div>
+      <div class="struk-sub">Popcorn Premium</div>
+    </div>
+    <hr class="struk-divider">
+    <div class="struk-meta" id="strukDate"></div>
+    <div class="struk-meta" id="strukCustomer"></div>
+    <hr class="struk-divider">
+    <div id="strukItems"></div>
+    <hr class="struk-divider">
+    <div class="struk-total"><span>TOTAL</span><span id="strukTotal"></span></div>
+    <div class="struk-footer">Terima kasih sudah order PopKren! 🍿</div>
+    <div class="modal-actions">
+      <button class="btn-modal secondary" onclick="closeStruk()" style="flex:1;">Tutup</button>
+      <button class="btn-modal secondary" onclick="editCurrentStruk()" style="flex:1;">✏️ Edit</button>
+      <button class="btn-modal secondary" onclick="voidCurrentStruk()" style="flex:1;color:var(--red);">🗑 Void</button>
+      <button class="btn-modal primary" onclick="downloadStrukImage()" style="flex:1;background:var(--gold);">🖼 Simpan</button>
+      <button class="btn-modal primary" id="btnWaStruk" onclick="sendStrukWA()" style="flex:1;background:#25D366;">💬 WA</button>
+      <button class="btn-modal primary" onclick="newOrder()" style="flex:2;">Order Baru</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT RESELLER MODAL ══ -->
+<div class="modal-overlay" id="editResellerModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Reseller</div>
+    <input type="hidden" id="editResellerOldName">
+    <p style="font-size:12px;color:var(--text-dim);margin-top:8px;">Nama:</p>
+    <input class="input-field" type="text" id="editResellerName" style="margin-top:4px;">
+    <p style="font-size:12px;color:var(--text-dim);margin-top:10px;">No. WA:</p>
+    <input class="input-field" type="tel" id="editResellerWA" style="margin-top:4px;" placeholder="08xxxxxxxxxx">
+    <div class="modal-actions" style="margin-top:12px;flex-wrap:wrap;gap:6px;">
+      <button class="btn-modal secondary" onclick="closeEditReseller()">Batal</button>
+      <button class="btn-modal secondary" onclick="deleteReseller()" style="color:var(--red);">🗑 Hapus</button>
+      <button class="btn-modal primary" onclick="saveEditReseller()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESELLER DETAIL MODAL ══ -->
+<div class="modal-overlay" id="resellerDetailModal">
+  <div class="modal" style="max-width:440px;padding:0;overflow:hidden;">
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,var(--gold),var(--gold-light));padding:18px 20px 16px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-size:10px;letter-spacing:3px;color:rgba(255,255,255,0.8);text-transform:uppercase;margin-bottom:4px;">Laporan Reseller</div>
+          <div style="font-family:'Cinzel',serif;font-size:18px;font-weight:700;color:white;" id="rdName">—</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.75);margin-top:3px;" id="rdWA"></div>
+        </div>
+        <button onclick="closeResellerDetail()" style="background:rgba(255,255,255,0.2);border:none;width:30px;height:30px;border-radius:50%;color:white;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+      </div>
+      <!-- Summary cards -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;">
+        <div style="background:rgba(255,255,255,0.2);border-radius:10px;padding:10px 8px;text-align:center;">
+          <div style="font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:white;" id="rd_omzet">Rp0</div>
+          <div style="font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.75);text-transform:uppercase;margin-top:2px;">Omzet</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.2);border-radius:10px;padding:10px 8px;text-align:center;">
+          <div style="font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:white;" id="rd_pcs">0</div>
+          <div style="font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.75);text-transform:uppercase;margin-top:2px;">Total Pcs</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.2);border-radius:10px;padding:10px 8px;text-align:center;">
+          <div style="font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:white;" id="rd_tx">0</div>
+          <div style="font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.75);text-transform:uppercase;margin-top:2px;">Transaksi</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div style="padding:16px 20px;max-height:60vh;overflow-y:auto;">
+      <!-- Varian terlaris -->
+      <div style="font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-bottom:10px;">🔥 Varian Terlaris</div>
+      <div id="rd_variants" style="margin-bottom:18px;"></div>
+
+      <!-- Riwayat transaksi -->
+      <div style="font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-bottom:10px;">📋 Riwayat Transaksi</div>
+      <div id="rd_history"></div>
+    </div>
+
+    <!-- Footer actions -->
+    <div style="padding:12px 20px 16px;border-top:1px solid var(--border);display:flex;gap:8px;">
+      <button onclick="closeResellerDetail()" class="btn-modal secondary" style="flex:1;">Tutup</button>
+      <button onclick="sendResellerReportWA()" id="btnResellerWA" class="btn-modal primary" style="flex:2;background:#25D366;display:none;">
+        💬 Kirim Laporan WA
+      </button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="addCustomerModal">
+  <div class="modal">
+    <div class="modal-title">Tambah Reseller</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-top:6px;">Nama reseller:</p>
+    <input class="input-field" type="text" id="newCustomerInput" placeholder="Nama reseller..." autocomplete="off">
+    <p style="font-size:12px;color:var(--text-dim);margin-top:10px;">No. WA (opsional):</p>
+    <input class="input-field" type="tel" id="newCustomerWA" placeholder="cth: 08123456789">
+    <div class="modal-actions" style="margin-top:12px;">
+      <button class="btn-modal secondary" onclick="closeAddCustomer()">Batal</button>
+      <button class="btn-modal primary" onclick="addCustomer()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DATA MODAL ══ -->
+<div class="modal-overlay" id="dataModal">
+  <div class="modal">
+    <div class="modal-title">💾 Kelola Data</div>
+    <p style="font-size:11px;color:var(--text-dim);margin:8px 0 14px;">Data tersimpan otomatis di HP ini. Gunakan Backup untuk pindah ke HP lain.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn-modal primary" onclick="backupData()" style="padding:12px;">⬇ Backup Data (Download JSON)</button>
+      <label style="display:block;">
+        <div class="btn-modal secondary" style="padding:12px;text-align:center;cursor:pointer;border:1px solid var(--border);">⬆ Restore Data (Upload JSON)</div>
+        <input type="file" accept=".json" onchange="restoreData(event)" style="display:none;">
+      </label>
+      <button class="btn-modal secondary" onclick="exportCSV()" style="padding:12px;">📊 Export CSV Transaksi</button>
+      <button class="btn-modal secondary" onclick="exportResellerCSV()" style="padding:12px;">🏆 Export CSV Reseller</button>
+      <button onclick="clearAllData()" style="padding:10px;background:transparent;border:1px solid rgba(192,57,43,0.3);border-radius:8px;color:var(--red);font-size:12px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;margin-top:4px;">🗑 Hapus Semua Data</button>
+    </div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button class="btn-modal secondary" onclick="closeDataModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PIN MODAL ══ -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal">
+    <div class="modal-title">🔐 Masukkan PIN</div>
+    <p style="font-size:12px;color:var(--text-dim);margin:6px 0 12px;">Akses menu ini memerlukan PIN keamanan.</p>
+    <input class="input-field" type="password" id="pinInput" placeholder="Masukkan PIN" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="margin-top:0;text-align:center;font-size:20px;letter-spacing:6px;" onkeydown="if(event.key==='Enter')verifyPin()">
+    <div id="pinError" style="color:var(--red);font-size:11px;margin-top:6px;text-align:center;display:none;">PIN salah, coba lagi.</div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button class="btn-modal secondary" onclick="closePinModal()">Batal</button>
+      <button class="btn-modal primary" onclick="verifyPin()">✓ Verifikasi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CANVAS STRUK (hidden) ══ -->
+<canvas id="strukCanvas" style="display:none;"></canvas>
+
+<script>
+const DEFAULT_PRODUCTS = [
+  {id:'original',name:'Original',items:[
+    {sku:'ORI-200P',name:'Original 200g Pouch',price:26000},
+  ]},
+  {id:'royal',name:'Royal Cheese',items:[
+    {sku:'RC-105T',name:'Royal Cheese 105g Toples',price:23000},
+    {sku:'RC-150P',name:'Royal Cheese 150g Pouch',price:22000},
+    {sku:'RC-200P',name:'Royal Cheese 200g Pouch',price:28000},
+    {sku:'RC-250P',name:'Royal Cheese 250g Pouch',price:34000},
+  ]},
+  {id:'golden',name:'Golden Caramel',items:[
+    {sku:'GC-140T',name:'Golden Caramel 140g Toples',price:23000},
+    {sku:'GC-250P',name:'Golden Caramel 250g Pouch',price:32000},
+  ]},
+  {id:'diamond',name:'Diamond Caramel ✦',items:[
+    {sku:'DC-140T',name:'Diamond Caramel 140g Toples',price:37000},
+    {sku:'DC-250P',name:'Diamond Caramel 250g Pouch',price:46000},
+  ]},
+  {id:'choco',name:'Classic Chocolate',items:[
+    {sku:'CC-150T',name:'Classic Chocolate 150g Toples',price:28000},
+    {sku:'CC-200T',name:'Classic Chocolate 200g Toples',price:37000},
+    {sku:'CC-250P',name:'Classic Chocolate 250g Pouch',price:42000},
+  ]},
+  {id:'magic',name:'Magic Mix',items:[
+    {sku:'MM-120T',name:'Magic Mix 120g Toples',price:23000},
+    {sku:'MM-200P',name:'Magic Mix 200g Pouch',price:27000},
+    {sku:'MM-250P',name:'Magic Mix 250g Pouch',price:33000},
+  ]},
+];
+let PRODUCTS = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+
+// ── STATE ──
+const DEFAULT_CUSTOMERS = [
+  {name:'Bu Haji Tiara',wa:''},{name:'Uni Veni',wa:''},{name:'Memey',wa:''},{name:'Ponce',wa:''},
+];
+let customers = [];
+let transactions = [];
+let currentCustomer = '';
+let qty = {};
+let previewItems = [];
+let editingTxId = null;
+let lastStruk = null;
+
+// ── PIN STATE ──
+let pinVerified = false;
+let pendingTab = null;
+let pendingPinCallback = null;
+
+function promptPin(callback) {
+  pendingPinCallback = callback;
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinError').style.display = 'none';
+  document.getElementById('pinModal').classList.add('show');
+  setTimeout(() => document.getElementById('pinInput').focus(), 100);
+}
+
+function closePinModal() {
+  document.getElementById('pinModal').classList.remove('show');
+  pendingPinCallback = null;
+  pendingTab = null;
+}
+
+function verifyPin() {
+  const pin = document.getElementById('pinInput').value.trim();
+  if (pin === '271215') {
+    pinVerified = true;
+    document.getElementById('pinModal').classList.remove('show');
+    if (pendingPinCallback) {
+      const cb = pendingPinCallback;
+      pendingPinCallback = null;
+      pendingTab = null;
+      cb();
+    }
+  } else {
+    document.getElementById('pinError').style.display = 'block';
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinInput').focus();
+  }
+}
+
+PRODUCTS.forEach(f => f.items.forEach(p => { qty[p.sku] = 0; }));
+
+// ── LOCALSTORAGE ──
+// ── LOCAL SAVE (stubs — real implementation is Firebase version below) ──
+// These are kept as no-ops so old call sites don't break
+// Actual save/load is handled by async Firebase functions at bottom of file
+function loadData()     { /* handled by loadFromCloud / loadLocalData */ }
+function loadProducts() { /* handled by loadFromCloud / loadLocalData */ }
+
+
+// ── BACKUP / RESTORE ──
+function fmtFileDate() {
+  const d = new Date();
+  const yy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  return `${yy}${mm}${dd}_${hh}${mi}`;
+}
+
+function fmtMonthYear() {
+  const d = new Date();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  return `${d.getFullYear()}${mm}`;
+}
+
+function sanitize(str) {
+  return str.replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+function backupData() {
+  const data = { customers, transactions, settings, products: PRODUCTS, exportedAt: new Date().toISOString(), version: 3 };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `PopKren_Backup_${fmtFileDate()}.json`;
+  a.click();
+}
+
+function restoreData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.customers || !data.transactions) { alert('File tidak valid!'); return; }
+      if (!confirm('Restore data? Data saat ini akan ditimpa.')) return;
+      customers = data.customers;
+      transactions = data.transactions;
+      if(data.settings) settings = {...settings, ...data.settings};
+      if(data.products) { PRODUCTS = data.products; localStorage.setItem('pk_products', JSON.stringify(PRODUCTS)); }
+      saveData();
+      localStorage.setItem('pk_settings', JSON.stringify(settings));
+      renderCustomerSelect();
+      renderProducts();
+      alert('✅ Data berhasil di-restore!');
+      closeDataModal();
+    } catch(err) { alert('Gagal membaca file!'); }
+  };
+  reader.readAsText(file);
+}
+
+async function clearAllData() {
+  if (!pinVerified) {
+    promptPin(() => clearAllData());
+    return;
+  }
+  if (!confirm('Hapus SEMUA data transaksi dan reseller? Inventori produk tidak akan dihapus.')) return;
+  if (!confirm('Yakin? Semua riwayat transaksi akan hilang permanen.')) return;
+  customers = [...DEFAULT_CUSTOMERS];
+  transactions = [];
+  await saveData();
+  renderCustomerSelect();
+  alert('Data transaksi berhasil dihapus. Inventori tetap aman.');
+  closeDataModal();
+}
+
+function openDataModal() {
+  if (!pinVerified) {
+    promptPin(() => openDataModal());
+    return;
+  }
+  document.getElementById('dataModal').classList.add('show');
+}
+
+function closeDataModal() { document.getElementById('dataModal').classList.remove('show'); }
+
+// ── UTILS ──
+function fmt(n) { return 'Rp' + n.toLocaleString('id-ID'); }
+
+// Selalu pakai timezone lokal (WIB/WITA/WIT)
+function localDateStr(date) {
+  const d = date ? new Date(date) : new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function localISOString(date) {
+  // Simpan waktu lokal, bukan UTC
+  const d = date ? new Date(date) : new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  const ss = String(d.getSeconds()).padStart(2,'0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss}`;
+}
+
+function fmtDate(d) {
+  // Handle both ISO string and Date object
+  const dt = new Date(d);
+  // Kalau string tanpa timezone, anggap lokal
+  return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
+}
+
+function fmtTime(d) {
+  const dt = new Date(d);
+  return dt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+}
+
+function getPrice(sku) { for(const f of PRODUCTS){const p=f.items.find(i=>i.sku===sku);if(p)return p.price;} return 0; }
+function getName(sku) { for(const f of PRODUCTS){const p=f.items.find(i=>i.sku===sku);if(p)return p.name;} return sku; }
+
+// ⚡ TIMEZONE INDONESIA (Waktu Lokal)
+function todayStr() { return localDateStr(); }
+
+function getCustomerWA(name) { const c=customers.find(c=>c.name===name); return c?c.wa:''; }
+
+// ── TABS ──
+function switchTabReal(tab, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.bottom-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  if(el) el.classList.add('active');
+  // Sync bottom tab
+  const bottomEl = document.querySelector(`.bottom-tab[data-tab="${tab}"]`);
+  if(bottomEl) bottomEl.classList.add('active');
+  // Sync top tab
+  const topEl = document.querySelector(`.tab[onclick*="'${tab}'"]`);
+  if(topEl) topEl.classList.add('active');
+  // Scroll panel to top
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(tab==='riwayat') renderRiwayat();
+  if(tab==='reseller') renderReseller();
+  if(tab==='analytics') renderAnalytics();
+  if(tab==='inventory') renderInventory();
+  if(tab==='settings') renderSettingsForm();
+  if(tab === 'belanja') { window.location.href = 'popkren-belanja.html'; return; }
+}
+
+function switchTab(tab, el) {
+  const protectedTabs = ['riwayat', 'analytics', 'reseller', 'inventory', 'settings', 'belanja'];
+  if (protectedTabs.includes(tab) && !pinVerified) {
+    pendingTab = tab;
+    promptPin(() => switchTabReal(tab, null));
+    return;
+  }
+  switchTabReal(tab, el);
+}
+
+// ── DATE ──
+function updateDate() {
+  const str = new Date().toLocaleDateString('id-ID',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('topbarDate').textContent = str;
+  const el = document.getElementById('riwayatDate');
+  if(el) el.textContent = str;
+}
+
+// ── CUSTOMERS ──
+function sortedCustomers() {
+  return [...customers].sort((a,b) => a.name.localeCompare(b.name, 'id'));
+}
+
+// Kasir search
+function onCustomerSearch(val) {
+  const q = val.trim().toLowerCase();
+  const list = sortedCustomers().filter(c => !q || c.name.toLowerCase().includes(q));
+  const dd = document.getElementById('customerDropdown');
+  dd.innerHTML = list.length
+    ? list.map(c=>`
+        <div onmousedown="selectCustomer('${c.name.replace(/'/g,"\\'")}',event)"
+          style="padding:10px 14px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);"
+          onmouseover="this.style.background='#f5edcc'" onmouseout="this.style.background=''">
+          ${c.name}${c.wa?`<span style="font-size:10px;color:var(--text-dim);font-weight:400;margin-left:8px;">📱 ${c.wa}</span>`:''}
+        </div>`).join('')
+    : `<div style="padding:10px 14px;font-size:12px;color:var(--text-dim);font-style:italic;">Tidak ditemukan</div>`;
+  dd.style.display = 'block';
+}
+
+function selectCustomer(name, e) {
+  if(e) e.preventDefault();
+  currentCustomer = name;
+  document.getElementById('customerSearch').value = name;
+  document.getElementById('orderCustomerName').textContent = name;
+  hideDropdown();
+  updateCheckoutBtn();
+}
+
+function hideDropdown() {
+  setTimeout(()=>{ const d=document.getElementById('customerDropdown'); if(d) d.style.display='none'; },150);
+}
+
+// Preview search
+function onPreviewCustomerSearch(val) {
+  const q = val.trim().toLowerCase();
+  const list = sortedCustomers().filter(c => !q || c.name.toLowerCase().includes(q));
+  const dd = document.getElementById('previewCustomerDropdown');
+  dd.innerHTML = list.length
+    ? list.map(c=>`
+        <div onmousedown="selectPreviewCustomer('${c.name.replace(/'/g,"\\'")}',event)"
+          style="padding:10px 14px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);"
+          onmouseover="this.style.background='#f5edcc'" onmouseout="this.style.background=''">
+          ${c.name}${c.wa?`<span style="font-size:10px;color:var(--text-dim);font-weight:400;margin-left:8px;">📱 ${c.wa}</span>`:''}
+        </div>`).join('')
+    : `<div style="padding:10px 14px;font-size:12px;color:var(--text-dim);font-style:italic;">Tidak ditemukan</div>`;
+  dd.style.display = 'block';
+}
+
+function selectPreviewCustomer(name, e) {
+  if(e) e.preventDefault();
+  document.getElementById('previewCustomer').value = name;
+  hidePreviewDropdown();
+}
+
+function hidePreviewDropdown() {
+  setTimeout(()=>{ const d=document.getElementById('previewCustomerDropdown'); if(d) d.style.display='none'; },150);
+}
+
+function getPreviewCustomerValue() {
+  return document.getElementById('previewCustomer').value.trim();
+}
+
+function renderCustomerSelect() {
+  const input = document.getElementById('customerSearch');
+  if(input && !currentCustomer) input.value = '';
+}
+
+function renderPreviewCustomerSelect(name) {
+  const input = document.getElementById('previewCustomer');
+  if(input) input.value = name || '';
+}
+
+function onCustomerChange() {}
+
+function openAddCustomer() {
+  document.getElementById('newCustomerInput').value = '';
+  document.getElementById('newCustomerWA').value = '';
+  document.getElementById('addCustomerModal').classList.add('show');
+  setTimeout(()=>document.getElementById('newCustomerInput').focus(),100);
+}
+
+function closeAddCustomer() { document.getElementById('addCustomerModal').classList.remove('show'); }
+
+function addCustomer() {
+  const name = document.getElementById('newCustomerInput').value.trim();
+  const wa = document.getElementById('newCustomerWA').value.trim();
+  if(!name) return;
+  if(!customers.find(c=>c.name===name)) customers.push({name,wa});
+  saveData();
+  currentCustomer = name;
+  const input = document.getElementById('customerSearch');
+  if(input) input.value = name;
+  document.getElementById('orderCustomerName').textContent = name;
+  closeAddCustomer();
+  updateCheckoutBtn();
+}
+
+// ── PRODUCT VIEW MODE ──
+let productView = localStorage.getItem('pk_view') || 'list';
+
+function setProductView(mode) {
+  productView = mode;
+  localStorage.setItem('pk_view', mode);
+  document.getElementById('btnViewList').classList.toggle('active', mode==='list');
+  document.getElementById('btnViewTiles').classList.toggle('active', mode==='tiles');
+  renderProducts();
+}
+
+// ── PRODUCTS ──
+function renderProducts() {
+  if(productView === 'tiles') renderProductsTiles();
+  else renderProductsList();
+}
+
+function renderProductsList() {
+  document.getElementById('productList').innerHTML = PRODUCTS.map(f=>`
+    <div class="flavor-block open" id="fb-${f.id}">
+      <div class="flavor-head" onclick="toggleFlavor('${f.id}')">
+        <span class="flavor-head-name">${f.name}</span>
+        <span class="flavor-head-toggle">⌃</span>
+      </div>
+      <div class="flavor-items">
+        ${f.items.map(p=>`
+          <div class="prod-row">
+            <span class="prod-name">${p.name}</span>
+            <span class="prod-price">${fmt(p.price)}</span>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="changeQty('${p.sku}',-1)">−</button>
+              <input class="qty-num" type="number" min="0" value="${qty[p.sku]||0}" id="q-${p.sku}" oninput="setQty('${p.sku}',this.value)">
+              <button class="qty-btn" onclick="changeQty('${p.sku}',1)">+</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function renderProductsTiles() {
+  let html = '<div class="product-tiles">';
+  PRODUCTS.forEach(f => {
+    if(!f.items.length) return;
+    html += `<div class="tile-flavor-label">✦ ${f.name}</div>`;
+    f.items.forEach(p => {
+      const q = qty[p.sku] || 0;
+      // Shorten name for tile: remove flavor prefix if it's in the flavor group name
+      const shortName = p.name.replace(f.name.replace(' ✦',''), '').trim() || p.name;
+      html += `
+        <div class="prod-tile ${q>0?'has-qty':''}" id="tile-${p.sku}" onclick="tileAddQty('${p.sku}')">
+          ${q>0 ? `<div class="tile-badge">${q}</div>` : ''}
+          <div class="tile-tap-hint">${flavorEmoji(f.id)}</div>
+          <div class="tile-name">${shortName}</div>
+          <div class="tile-price">${fmt(p.price)}</div>
+        </div>`;
+    });
+  });
+  html += '</div>';
+  document.getElementById('productList').innerHTML = html;
+}
+
+function flavorEmoji(id) {
+  const map = {
+    original:'🍿', royal:'🧀', golden:'⭐', diamond:'💎', choco:'🍫', magic:'✨'
+  };
+  for(const key in map) { if(id.includes(key)) return map[key]; }
+  return '🍿';
+}
+
+function tileAddQty(sku) {
+  qty[sku] = (qty[sku]||0) + 1;
+  // Update tile visual
+  const tile = document.getElementById('tile-'+sku);
+  if(tile) {
+    tile.classList.add('has-qty');
+    let badge = tile.querySelector('.tile-badge');
+    if(!badge) {
+      badge = document.createElement('div');
+      badge.className = 'tile-badge';
+      tile.appendChild(badge);
+    }
+    badge.textContent = qty[sku];
+  }
+  // Long press to decrease
+  updateOrder();
+}
+
+// Long press on tile → decrease qty
+let tileHoldTimer = null;
+let tileHoldFired = false;
+
+document.addEventListener('touchstart', e => {
+  const tile = e.target.closest('.prod-tile');
+  if(!tile) return;
+  tileHoldFired = false;
+  const sku = tile.id.replace('tile-','');
+  tileHoldTimer = setTimeout(() => {
+    if((qty[sku]||0) > 0) {
+      tileHoldFired = true; // mark so swipe won't fire
+      qty[sku]--;
+      const badge = tile.querySelector('.tile-badge');
+      if(qty[sku] === 0) { tile.classList.remove('has-qty'); if(badge) badge.remove(); }
+      else if(badge) badge.textContent = qty[sku];
+      updateOrder();
+      navigator.vibrate && navigator.vibrate(30);
+    }
+  }, 500);
+}, { passive: true });
+
+document.addEventListener('touchend', () => { clearTimeout(tileHoldTimer); }, { passive: true });
+document.addEventListener('touchmove', () => { clearTimeout(tileHoldTimer); }, { passive: true });
+
+// ── THEMES ──
+const THEMES = {
+  gold:       { gold:'#b8860b', goldLight:'#e2b84a', goldPale:'#f5edcc', bg:'#faf7f0', bgDark:'#f0e8d0', text:'#1a1200', textMid:'#5a4400', textDim:'#a08840', brown:'#2C1E0A' },
+  emerald:    { gold:'#1a7a4a', goldLight:'#2ecc71', goldPale:'#d4f5e2', bg:'#f0faf4', bgDark:'#ddf0e6', text:'#0a1a10', textMid:'#1a5c32', textDim:'#4a9966', brown:'#0a2014' },
+  ocean:      { gold:'#1a4a8a', goldLight:'#2980b9', goldPale:'#d4e8f5', bg:'#f0f5fa', bgDark:'#ddeaf5', text:'#0a1020', textMid:'#1a3a6a', textDim:'#4a7aaa', brown:'#0a1428' },
+  rose:       { gold:'#a0285a', goldLight:'#e91e8c', goldPale:'#fde8f0', bg:'#fdf0f5', bgDark:'#f5dde8', text:'#200a12', textMid:'#7a1a40', textDim:'#c05080', brown:'#280a18' },
+  purple:     { gold:'#5b2d8e', goldLight:'#9b59b6', goldPale:'#ecdff5', bg:'#f8f0fc', bgDark:'#eddff5', text:'#140a20', textMid:'#451a6e', textDim:'#8055aa', brown:'#180a28' },
+  slate:      { gold:'#546e7a', goldLight:'#78909c', goldPale:'#e0e8ec', bg:'#f0f4f5', bgDark:'#dde4e8', text:'#102030', textMid:'#2c4050', textDim:'#607080', brown:'#0a1820' },
+  terracotta: { gold:'#b5451b', goldLight:'#e07040', goldPale:'#fae0d4', bg:'#fdf5f0', bgDark:'#f5e4d8', text:'#200a04', textMid:'#7a2c10', textDim:'#c06040', brown:'#280a04' },
+  teal:       { gold:'#0e6b6b', goldLight:'#1abc9c', goldPale:'#d4f0ee', bg:'#f0faf9', bgDark:'#d8f0ec', text:'#041414', textMid:'#0a4a4a', textDim:'#409090', brown:'#041818' },
+};
+
+function applyTheme(name, el) {
+  const t = THEMES[name];
+  if(!t) return;
+  const root = document.documentElement;
+  root.style.setProperty('--gold', t.gold);
+  root.style.setProperty('--gold-light', t.goldLight);
+  root.style.setProperty('--gold-pale', t.goldPale);
+  root.style.setProperty('--bg', t.bg);
+  root.style.setProperty('--bg2', t.bg); // keep in sync
+  root.style.setProperty('--bg3', t.bgDark);
+  root.style.setProperty('--text', t.text);
+  root.style.setProperty('--text-mid', t.textMid);
+  root.style.setProperty('--text-dim', t.textDim);
+  root.style.setProperty('--border', `rgba(${hexToRgb(t.gold)},0.18)`);
+  root.style.setProperty('--border-strong', `rgba(${hexToRgb(t.gold)},0.35)`);
+  root.style.setProperty('--shadow', `0 2px 12px rgba(${hexToRgb(t.gold)},0.1)`);
+  root.style.setProperty('--shadow-lg', `0 8px 32px rgba(${hexToRgb(t.gold)},0.15)`);
+  // Update active swatch
+  document.querySelectorAll('.theme-swatch').forEach(s=>s.classList.remove('active'));
+  if(el) el.classList.add('active');
+  // Save
+  localStorage.setItem('pk_theme', name);
+  settings.theme = name;
+  saveSettingsCloud();
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `${r},${g},${b}`;
+}
+
+function loadTheme() {
+  const name = localStorage.getItem('pk_theme') || settings.theme || 'gold';
+  const el = document.querySelector(`.theme-swatch[data-theme="${name}"]`);
+  applyTheme(name, el);
+}
+
+// Init product view toggle state
+function initProductView() {
+  const v = productView;
+  document.getElementById('btnViewList')?.classList.toggle('active', v==='list');
+  document.getElementById('btnViewTiles')?.classList.toggle('active', v==='tiles');
+}
+function toggleFlavor(id) { document.getElementById('fb-'+id).classList.toggle('open'); }
+function changeQty(sku,delta) {
+  qty[sku]=Math.max(0,(qty[sku]||0)+delta);
+  const inp = document.getElementById('q-'+sku);
+  if(inp) inp.value=qty[sku];
+  updateOrder();
+}
+function setQty(sku,val) { qty[sku]=Math.max(0,parseInt(val)||0); updateOrder(); }
+
+// ── ORDER ──
+function updateOrder() {
+  const items = Object.entries(qty).filter(([,q])=>q>0);
+  const totalPcs = items.reduce((s,[,q])=>s+q,0);
+  const totalRp = items.reduce((s,[sku,q])=>s+q*getPrice(sku),0);
+  const el = document.getElementById('orderItems');
+  el.innerHTML = items.length===0
+    ? '<div class="order-empty">Belum ada item</div>'
+    : items.map(([sku,q])=>`<div class="order-item"><span class="order-item-name">${getName(sku)}</span><span class="order-item-qty">×${q}</span><span class="order-item-sub">${fmt(q*getPrice(sku))}</span></div>`).join('');
+  document.getElementById('orderTotalPcs').textContent = totalPcs+' pcs';
+  document.getElementById('orderTotalRp').textContent = fmt(totalRp);
+  updateCheckoutBtn();
+}
+
+function updateCheckoutBtn() {
+  document.getElementById('btnCheckout').disabled = Object.values(qty).every(q=>q===0) || !currentCustomer;
+}
+function resetOrder() {
+  Object.keys(qty).forEach(k=>{ qty[k]=0; });
+  renderProducts(); // re-render clears all badges in tiles view
+  updateOrder();
+}
+
+// ── CHECKOUT → PREVIEW ──
+function checkout() {
+  const items = Object.entries(qty).filter(([,q])=>q>0);
+  if(!items.length||!currentCustomer) return;
+  previewItems = items.map(([sku,q])=>({sku,name:getName(sku),qty:q,price:getPrice(sku)}));
+  editingTxId = null;
+  openPreview(currentCustomer,'Nota Baru');
+}
+
+// ── PREVIEW ──
+function openPreview(customerName, label) {
+  document.getElementById('previewMode').textContent = label;
+  renderPreviewCustomerSelect(customerName);
+  renderAddItemSelect();
+  renderPreviewItems();
+  document.getElementById('previewModal').classList.add('show');
+}
+
+function closePreview() { document.getElementById('previewModal').classList.remove('show'); }
+
+function renderAddItemSelect() {
+  document.getElementById('addItemSku').innerHTML =
+    '<option value="">+ Tambah produk...</option>' +
+    PRODUCTS.flatMap(f=>f.items.map(p=>`<option value="${p.sku}">${p.name}</option>`)).join('');
+}
+
+function addPreviewItem() {
+  const sku = document.getElementById('addItemSku').value;
+  if(!sku) return;
+  const ex = previewItems.find(i=>i.sku===sku);
+  if(ex) ex.qty+=1;
+  else previewItems.push({sku,name:getName(sku),qty:1,price:getPrice(sku)});
+  document.getElementById('addItemSku').value='';
+  renderPreviewItems();
+}
+
+function renderPreviewItems() {
+  const el = document.getElementById('previewItems');
+  if(!previewItems.length) {
+    el.innerHTML='<div style="text-align:center;color:var(--text-dim);font-size:12px;padding:14px;font-style:italic;">Belum ada item</div>';
+    updatePreviewTotals(); return;
+  }
+  el.innerHTML = previewItems.map((item,idx)=>`
+    <div style="display:grid;grid-template-columns:1fr 54px 84px 26px;gap:5px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:600;color:var(--text);line-height:1.3;">${item.name}</div>
+      <input type="number" min="1" value="${item.qty}"
+        style="width:100%;border:1px solid var(--border-strong);border-radius:6px;padding:4px;font-size:12px;font-weight:700;text-align:center;outline:none;font-family:'Nunito',sans-serif;color:var(--text);background:var(--bg);"
+        oninput="updatePreviewQty(${idx},this.value)">
+      <input type="number" min="0" value="${item.price}"
+        style="width:100%;border:1px solid var(--border-strong);border-radius:6px;padding:4px;font-size:12px;text-align:right;outline:none;font-family:'Nunito',sans-serif;color:var(--gold);background:var(--bg);"
+        oninput="updatePreviewPrice(${idx},this.value)">
+      <button onclick="removePreviewItem(${idx})" style="background:none;border:none;color:var(--red);font-size:16px;cursor:pointer;padding:0;line-height:1;">×</button>
+    </div>`).join('');
+  updatePreviewTotals();
+}
+
+function updatePreviewQty(idx,val) { previewItems[idx].qty=Math.max(1,parseInt(val)||1); updatePreviewTotals(); }
+function updatePreviewPrice(idx,val) { previewItems[idx].price=Math.max(0,parseInt(val)||0); updatePreviewTotals(); }
+function removePreviewItem(idx) { previewItems.splice(idx,1); renderPreviewItems(); }
+function updatePreviewTotals() {
+  document.getElementById('previewTotalPcs').textContent = previewItems.reduce((s,i)=>s+i.qty,0)+' pcs';
+  document.getElementById('previewTotalRp').textContent = fmt(previewItems.reduce((s,i)=>s+(i.qty*i.price),0));
+}
+
+function saveNota() {
+  if(!previewItems.length) return;
+  const customer = document.getElementById('previewCustomer').value.trim();
+  if(!customer) { alert('Pilih reseller dulu.'); return; }
+  const now = new Date();
+  const existing = editingTxId ? transactions.find(t=>t.id===editingTxId) : null;
+  const tx = {
+    id: editingTxId || Date.now(),
+    date: existing ? existing.date : localISOString(),
+    dateStr: existing ? existing.dateStr : todayStr(),
+    customer,
+    items: previewItems.map(i=>({sku:i.sku,name:i.name,qty:i.qty,price:i.price,sub:i.qty*i.price})),
+    totalPcs: previewItems.reduce((s,i)=>s+i.qty,0),
+    totalRp: previewItems.reduce((s,i)=>s+(i.qty*i.price),0),
+    voided: false,
+  };
+  if(editingTxId) { const idx=transactions.findIndex(t=>t.id===editingTxId); if(idx!==-1) transactions[idx]=tx; }
+  else transactions.push(tx);
+  saveData();
+  lastStruk = tx;
+  closePreview();
+  if(!editingTxId) resetOrder();
+  showStruk(tx);
+}
+
+// ── STRUK ──
+function showStruk(tx) {
+  document.getElementById('strukDate').textContent = '📅 '+fmtDate(tx.date)+' '+fmtTime(tx.date);
+  document.getElementById('strukCustomer').textContent = '👤 '+tx.customer;
+  document.getElementById('strukItems').innerHTML = tx.items.map(i=>`
+    <div class="struk-item">
+      <span class="struk-item-name">${i.name}</span>
+      <span class="struk-item-detail">${i.qty}×${fmt(i.price)}</span>
+      <span class="struk-item-total">${fmt(i.sub)}</span>
+    </div>`).join('');
+  document.getElementById('strukTotal').textContent = fmt(tx.totalRp)+' ('+tx.totalPcs+' pcs)';
+  const wa = getCustomerWA(tx.customer);
+  document.getElementById('btnWaStruk').style.display = wa ? '' : 'none';
+  document.getElementById('strukModal').classList.add('show');
+}
+
+function closeStruk() { document.getElementById('strukModal').classList.remove('show'); }
+function newOrder() { closeStruk(); resetOrder(); }
+
+function editCurrentStruk() {
+  if (!pinVerified) {
+    promptPin(() => editCurrentStruk());
+    return;
+  }
+  if(!lastStruk) return;
+  editingTxId = lastStruk.id;
+  previewItems = lastStruk.items.map(i=>({sku:i.sku,name:i.name,qty:i.qty,price:i.price}));
+  closeStruk();
+  openPreview(lastStruk.customer,'Edit Nota');
+}
+
+function voidCurrentStruk() {
+  if (!pinVerified) {
+    promptPin(() => voidCurrentStruk());
+    return;
+  }
+  if(!lastStruk) return;
+  if(!confirm('Void transaksi '+lastStruk.customer+'?')) return;
+  const idx = transactions.findIndex(t=>t.id===lastStruk.id);
+  if(idx!==-1) transactions[idx].voided = true;
+  saveData();
+  closeStruk();
+  lastStruk = null;
+}
+
+function sendStrukWA() { _sendStrukWAAsync(); }
+
+// ── RIWAYAT ──
+let riwayatPeriod = 'today';
+
+function setRiwayatPeriod(p, el) {
+  riwayatPeriod = p;
+  document.querySelectorAll('#riwayatPeriodBtns .period-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  const cr = document.getElementById('riwayatCustomRange');
+  cr.style.display = p==='custom' ? 'flex' : 'none';
+  if(p !== 'custom') renderRiwayat();
+}
+
+function getRiwayatDateRange() {
+  const now = new Date();
+  const todayS = todayStr();
+  if(riwayatPeriod==='today') return { from:todayS, to:todayS, label:'Hari Ini · '+fmtDate(now) };
+  if(riwayatPeriod==='yesterday') {
+    const d = new Date(now); d.setDate(d.getDate()-1);
+    const s = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    return { from:s, to:s, label:'Kemarin · '+fmtDate(d) };
+  }
+  if(riwayatPeriod==='week') {
+    const d = new Date(now); d.setDate(d.getDate()-6);
+    return { from:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), to:todayS, label:'7 Hari Terakhir' };
+  }
+  if(riwayatPeriod==='month') {
+    const d = new Date(now); d.setDate(d.getDate()-29);
+    return { from:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), to:todayS, label:'30 Hari Terakhir' };
+  }
+  if(riwayatPeriod==='all') {
+    return { from:'2000-01-01', to:'2999-12-31', label:'Semua Transaksi' };
+  }
+  const from = document.getElementById('riwayatFrom').value || todayS;
+  const to = document.getElementById('riwayatTo').value || todayS;
+  return { from, to, label: fmtDate(new Date(from)) + (from!==to?' s/d '+fmtDate(new Date(to)):'') };
+}
+
+function renderRiwayat() {
+  const { from, to, label } = getRiwayatDateRange();
+  const filtered = transactions.filter(t => t.dateStr >= from && t.dateStr <= to);
+  const active = filtered.filter(t => !t.voided);
+  const dateEl = document.getElementById('riwayatDate');
+  if(dateEl) dateEl.textContent = label + (filtered.length ? ' · ' + filtered.length + ' transaksi' : '');
+  document.getElementById('rekapTx').textContent = active.length;
+  document.getElementById('rekapPcs').textContent = active.reduce((s,t)=>s+t.totalPcs,0);
+  const omzet = active.reduce((s,t)=>s+t.totalRp,0);
+  document.getElementById('rekapOmzet').textContent = fmt(omzet);
+  const el = document.getElementById('txList');
+  if(!filtered.length) {
+    el.innerHTML='<div class="tx-empty">Tidak ada transaksi pada periode ini</div>';
+    return;
+  }
+  const isMultiDay = from !== to && riwayatPeriod !== 'yesterday';
+  const grouped = {};
+  [...filtered].reverse().forEach(tx => {
+    const key = tx.dateStr;
+    if(!grouped[key]) grouped[key] = [];
+    grouped[key].push(tx);
+  });
+  const days = Object.keys(grouped).sort((a,b) => b.localeCompare(a));
+  el.innerHTML = days.map(day => {
+    const dayTxs = grouped[day];
+    const dayActive = dayTxs.filter(t=>!t.voided);
+    const dayOmzet = dayActive.reduce((s,t)=>s+t.totalRp,0);
+    const dayPcs = dayActive.reduce((s,t)=>s+t.totalPcs,0);
+    const header = isMultiDay ? `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--bg3);border-radius:10px;margin-bottom:6px;border:1px solid var(--border);">
+        <span style="font-family:'Cinzel',serif;font-size:11px;color:var(--text-mid);letter-spacing:1px;">${fmtDate(new Date(day+'T00:00:00'))}</span>
+        <span style="font-size:11px;color:var(--text-dim);">${dayPcs} pcs · ${fmt(dayOmzet)}</span>
+      </div>` : '';
+    const cards = dayTxs.map(tx=>`
+      <div class="tx-card" style="${tx.voided?'opacity:0.4;':''}margin-bottom:8px;">
+        <div class="tx-card-header">
+          <span class="tx-card-customer">${tx.customer}${tx.voided?' <span style="color:var(--red);font-size:10px;">[VOID]</span>':''}</span>
+          <span class="tx-card-time">${fmtTime(tx.date)}</span>
+          <span class="tx-card-total">${fmt(tx.totalRp)}</span>
+        </div>
+        <div class="tx-card-items">${tx.items.map(i=>i.name+' ×'+i.qty).join(' · ')}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <span style="font-size:11px;color:var(--text-dim);">${tx.totalPcs} pcs</span>
+          ${!tx.voided?`<div style="display:flex;gap:6px;">
+            <button onclick="editTx(${tx.id})" style="font-size:11px;padding:4px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg3);color:var(--text-mid);cursor:pointer;font-family:'Nunito',sans-serif;">✏️ Edit</button>
+            <button onclick="voidTx(${tx.id})" style="font-size:11px;padding:4px 10px;border:1px solid rgba(192,57,43,0.3);border-radius:6px;background:transparent;color:var(--red);cursor:pointer;font-family:'Nunito',sans-serif;">Void</button>
+          </div>`:''}
+        </div>
+      </div>`).join('');
+    return `<div style="margin-bottom:${isMultiDay?'16px':'0'}">${header}${cards}</div>`;
+  }).join('');
+}
+
+function editTx(id) {
+  if (!pinVerified) {
+    promptPin(() => editTx(id));
+    return;
+  }
+  const tx = transactions.find(t=>t.id===id);
+  if(!tx) return;
+  lastStruk = tx;
+  editingTxId = id;
+  previewItems = tx.items.map(i=>({sku:i.sku,name:i.name,qty:i.qty,price:i.price}));
+  openPreview(tx.customer,'Edit Nota');
+}
+
+function voidTx(id) {
+  if (!pinVerified) {
+    promptPin(() => voidTx(id));
+    return;
+  }
+  const tx = transactions.find(t=>t.id===id);
+  if(!tx||!confirm('Void transaksi '+tx.customer+'?')) return;
+  tx.voided = true;
+  saveData();
+  renderRiwayat();
+}
+
+// ── RESELLER ──
+function renderReseller() {
+  const stats = {};
+  transactions.filter(t=>!t.voided).forEach(tx=>{
+    if(!stats[tx.customer]) stats[tx.customer]={name:tx.customer,wa:'',totalRp:0,totalPcs:0,txCount:0};
+    stats[tx.customer].totalRp+=tx.totalRp;
+    stats[tx.customer].totalPcs+=tx.totalPcs;
+    stats[tx.customer].txCount++;
+  });
+  customers.forEach(c=>{
+    if(!stats[c.name]) stats[c.name]={name:c.name,wa:c.wa,totalRp:0,totalPcs:0,txCount:0};
+    else stats[c.name].wa=c.wa;
+  });
+  const sorted = Object.values(stats).sort((a,b)=>b.totalRp-a.totalRp);
+  const maxRp = sorted[0]?.totalRp||1;
+  const el = document.getElementById('resellerList');
+  if(!sorted.length){el.innerHTML='<div class="tx-empty">Belum ada data</div>';return;}
+  const rc=(i)=>i===0?'gold':i===1?'silver':i===2?'bronze':'';
+  const re=(i)=>i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+  el.innerHTML = sorted.map((r,i)=>`
+    <div class="reseller-card" style="cursor:pointer;" onclick="openResellerDetail('${r.name}')">
+      <div class="reseller-rank ${rc(i)}">${re(i)||('#'+(i+1))}</div>
+      <div class="reseller-info">
+        <div class="reseller-name">${r.name}</div>
+        <div class="reseller-stats">${r.txCount} tx · ${r.totalPcs} pcs${r.wa?' · 📱 '+r.wa:''}</div>
+        <div class="reseller-bar-wrap"><div class="reseller-bar" style="width:${Math.round((r.totalRp/maxRp)*100)}%"></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <div class="reseller-total-val">${fmt(r.totalRp)}</div>
+        <div class="reseller-total-pcs">${r.totalPcs} pcs</div>
+        <button onclick="event.stopPropagation();openEditReseller('${r.name}')"
+          style="font-size:10px;padding:3px 8px;border:1px solid var(--border-strong);border-radius:5px;background:var(--bg3);color:var(--text-mid);cursor:pointer;font-family:'Nunito',sans-serif;">
+          ✏️ Edit
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+// ── EXPORT ──
+function exportCSV() {
+  const { from, to, label } = getRiwayatDateRange();
+  const active = transactions.filter(t => !t.voided && t.dateStr >= from && t.dateStr <= to);
+  if(!active.length){alert('Tidak ada transaksi pada periode ini.');return;}
+  let csv='Tanggal,Waktu,Reseller,Produk,Qty,Harga,Subtotal,Total\n';
+  active.forEach(tx=>tx.items.forEach((item,idx)=>{
+    csv+=[fmtDate(tx.date),fmtTime(tx.date),tx.customer,item.name,item.qty,item.price,item.sub,idx===0?tx.totalRp:''].join(',')+'\n';
+  }));
+  const periodStr = from===to ? from : from+'_sd_'+to;
+  downloadFile(csv,`PopKren_Transaksi_${periodStr}_${fmtFileDate()}.csv`,'text/csv');
+}
+
+function exportResellerCSV() {
+  const stats={};
+  transactions.filter(t=>!t.voided).forEach(tx=>{
+    if(!stats[tx.customer]) stats[tx.customer]={name:tx.customer,wa:'',totalRp:0,totalPcs:0,txCount:0};
+    stats[tx.customer].totalRp+=tx.totalRp;stats[tx.customer].totalPcs+=tx.totalPcs;stats[tx.customer].txCount++;
+  });
+  customers.forEach(c=>{if(!stats[c.name])stats[c.name]={name:c.name,wa:c.wa,totalRp:0,totalPcs:0,txCount:0};else stats[c.name].wa=c.wa;});
+  const sorted=Object.values(stats).sort((a,b)=>b.totalRp-a.totalRp);
+  let csv='Rank,Reseller,No WA,Transaksi,Total Pcs,Total Omzet\n';
+  sorted.forEach((r,i)=>csv+=[i+1,r.name,r.wa,r.txCount,r.totalPcs,r.totalRp].join(',')+'\n');
+  downloadFile(csv,`PopKren_Reseller_${fmtMonthYear()}_${fmtFileDate()}.csv`,'text/csv');
+}
+
+function downloadFile(content, filename, type) {
+  const blob=new Blob([content],{type});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  a.click();
+}
+
+// ── ANALYTICS ──
+let currentPeriod = 'today';
+
+function setPeriod(p, el) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const cr = document.getElementById('customRange');
+  cr.style.display = p === 'custom' ? 'flex' : 'none';
+  if(p !== 'custom') renderAnalytics();
+}
+
+function getDateRange() {
+  const now = new Date();
+  const todayS = todayStr();
+  let from, to;
+  if(currentPeriod === 'today') { from = to = todayS; }
+  else if(currentPeriod === 'week') {
+    const d = new Date(now); d.setDate(d.getDate()-6);
+    from = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); to = todayS;
+  } else if(currentPeriod === 'month') {
+    const d = new Date(now); d.setDate(d.getDate()-29);
+    from = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); to = todayS;
+  } else if(currentPeriod === 'thismonth') {
+    from = localDateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+    to = todayS;
+  } else if(currentPeriod === 'year') {
+    from = localDateStr(new Date(now.getFullYear(), 0, 1));
+    to = todayS;
+  } else {
+    from = document.getElementById('dateFrom').value || todayS;
+    to = document.getElementById('dateTo').value || todayS;
+  }
+  return {from, to};
+}
+
+function filterTx() {
+  const {from, to} = getDateRange();
+  return transactions.filter(t => !t.voided && t.dateStr >= from && t.dateStr <= to);
+}
+
+function renderAnalytics() {
+  const txs = filterTx();
+  const totalOmzet = txs.reduce((s,t) => s+t.totalRp, 0);
+  const totalPcs = txs.reduce((s,t) => s+t.totalPcs, 0);
+  const totalTx = txs.length;
+  const avg = totalTx ? Math.round(totalOmzet/totalTx) : 0;
+
+  document.getElementById('a_omzet').textContent = fmt(totalOmzet);
+  document.getElementById('a_pcs').textContent = totalPcs;
+  document.getElementById('a_tx').textContent = totalTx;
+  document.getElementById('a_avg').textContent = fmt(avg);
+
+  renderOmzetChart(txs);
+  renderFastMoving(txs);
+  renderOmzetVariant(txs);
+}
+
+function renderOmzetChart(txs) {
+  const canvas = document.getElementById('omzetChart');
+  const empty = document.getElementById('omzetEmpty');
+  if(!txs.length) { canvas.style.display='none'; empty.style.display='block'; return; }
+  canvas.style.display='block'; empty.style.display='none';
+
+  const byDate = {};
+  txs.forEach(t => { byDate[t.dateStr] = (byDate[t.dateStr]||0) + t.totalRp; });
+  const dates = Object.keys(byDate).sort();
+  const vals = dates.map(d => byDate[d]);
+
+  const W = canvas.offsetWidth || 300;
+  const H = 140;
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+  canvas.style.width = W+'px';
+  canvas.style.height = H+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  ctx.clearRect(0,0,W,H);
+
+  if(dates.length === 1) {
+    const barW = Math.min(60, W*0.3);
+    ctx.fillStyle = '#d4a847';
+    ctx.beginPath();
+    ctx.roundRect((W-barW)/2, 20, barW, H-40, 4);
+    ctx.fill();
+    ctx.fillStyle = '#5a4400';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(fmt(vals[0]), W/2, 16);
+    ctx.fillText(dates[0].slice(5), W/2, H-4);
+    return;
+  }
+
+  const padL=8, padR=8, padT=20, padB=24;
+  const maxV = Math.max(...vals) || 1;
+  const barW = Math.max(4, (W-padL-padR)/dates.length - 4);
+
+  ctx.strokeStyle = 'rgba(184,134,11,0.1)';
+  ctx.lineWidth = 1;
+  [0.25,0.5,0.75,1].forEach(f => {
+    const y = padT + (1-f)*(H-padT-padB);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+  });
+
+  dates.forEach((d, i) => {
+    const x = padL + i*(W-padL-padR)/dates.length;
+    const barH = Math.max(2, (vals[i]/maxV)*(H-padT-padB));
+    const y = H-padB-barH;
+
+    const grad = ctx.createLinearGradient(0, y, 0, H-padB);
+    grad.addColorStop(0, '#d4a847');
+    grad.addColorStop(1, '#f5edcc');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x+2, y, barW, barH, [3,3,0,0]);
+    ctx.fill();
+
+    if(vals[i] > 0) {
+      ctx.fillStyle = '#7a5c00';
+      ctx.font = `${Math.max(8, Math.min(10, 200/dates.length))}px sans-serif`;
+      ctx.textAlign = 'center';
+      const label = vals[i]>=1000000 ? (vals[i]/1000000).toFixed(1)+'jt' : (vals[i]/1000).toFixed(0)+'k';
+      ctx.fillText(label, x+2+barW/2, y-3);
+    }
+
+    ctx.fillStyle = '#a08840';
+    ctx.font = `${Math.max(7,Math.min(9,180/dates.length))}px sans-serif`;
+    ctx.textAlign = 'center';
+    const dlabel = dates.length > 14 ? d.slice(8) : d.slice(5);
+    ctx.fillText(dlabel, x+2+barW/2, H-6);
+  });
+}
+
+function renderFastMoving(txs) {
+  const skuStats = {};
+  txs.forEach(t => t.items.forEach(i => {
+    if(!skuStats[i.name]) skuStats[i.name] = {name:i.name, qty:0, omzet:0};
+    skuStats[i.name].qty += i.qty;
+    skuStats[i.name].omzet += i.sub;
+  }));
+  const sorted = Object.values(skuStats).sort((a,b) => b.qty-a.qty);
+  const maxQty = sorted[0]?.qty||1;
+  const el = document.getElementById('fastMoving');
+  if(!sorted.length){el.innerHTML='<div style="color:var(--text-dim);font-size:12px;font-style:italic;">Tidak ada data</div>';return;}
+  el.innerHTML = sorted.map((s,i) => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span style="font-weight:700;color:var(--text);flex:1;">${i===0?'🥇':i===1?'🥈':i===2?'🥉':'  '} ${s.name}</span>
+        <span style="color:var(--gold);font-weight:700;white-space:nowrap;margin-left:8px;">${s.qty} pcs</span>
+      </div>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${Math.round((s.qty/maxQty)*100)}%"></div></div>
+    </div>`).join('');
+}
+
+function renderOmzetVariant(txs) {
+  const skuStats = {};
+  txs.forEach(t => t.items.forEach(i => {
+    if(!skuStats[i.name]) skuStats[i.name] = {name:i.name, qty:0, omzet:0};
+    skuStats[i.name].omzet += i.sub;
+    skuStats[i.name].qty += i.qty;
+  }));
+  const sorted = Object.values(skuStats).sort((a,b) => b.omzet-a.omzet);
+  const maxO = sorted[0]?.omzet||1;
+  const el = document.getElementById('omzetVariant');
+  if(!sorted.length){el.innerHTML='<div style="color:var(--text-dim);font-size:12px;font-style:italic;">Tidak ada data</div>';return;}
+  el.innerHTML = sorted.map(s => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span style="font-weight:600;color:var(--text);flex:1;">${s.name}</span>
+        <span style="color:var(--gold);font-weight:700;white-space:nowrap;margin-left:8px;">${fmt(s.omzet)}</span>
+      </div>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${Math.round((s.omzet/maxO)*100)}%;background:linear-gradient(90deg,#b8860b,#d4a847);"></div></div>
+    </div>`).join('');
+}
+
+// ── EDIT RESELLER ──
+function openEditReseller(name) {
+  const c = customers.find(c => c.name===name);
+  if(!c) return;
+  document.getElementById('editResellerOldName').value = name;
+  document.getElementById('editResellerName').value = c.name;
+  document.getElementById('editResellerWA').value = c.wa||'';
+  document.getElementById('editResellerModal').classList.add('show');
+}
+
+function closeEditReseller() { document.getElementById('editResellerModal').classList.remove('show'); }
+
+function saveEditReseller() {
+  const oldName = document.getElementById('editResellerOldName').value;
+  const newName = document.getElementById('editResellerName').value.trim();
+  const newWA = document.getElementById('editResellerWA').value.trim();
+  if(!newName) return;
+
+  const idx = customers.findIndex(c => c.name===oldName);
+  if(idx===-1) return;
+  customers[idx] = {name:newName, wa:newWA};
+
+  if(newName !== oldName) {
+    transactions.forEach(t => { if(t.customer===oldName) t.customer=newName; });
+  }
+  saveData();
+  renderReseller();
+  closeEditReseller();
+}
+
+function deleteReseller() {
+  if (!pinVerified) {
+    promptPin(() => deleteReseller());
+    return;
+  }
+  const name = document.getElementById('editResellerOldName').value;
+  if(!confirm('Hapus reseller '+name+'?\nRiwayat transaksinya tetap tersimpan.')) return;
+  customers = customers.filter(c => c.name!==name);
+  saveData();
+  renderCustomerSelect();
+  renderReseller();
+  closeEditReseller();
+}
+
+// ── RESELLER DETAIL ──
+// ── RESELLER DETAIL ──
+let currentResellerName = '';
+
+function openResellerDetail(name) {
+  currentResellerName = name;
+  const txs = transactions.filter(t => t.customer===name && !t.voided);
+  const totalOmzet = txs.reduce((s,t)=>s+t.totalRp,0);
+  const totalPcs   = txs.reduce((s,t)=>s+t.totalPcs,0);
+  const wa = getCustomerWA(name);
+
+  // Header
+  document.getElementById('rdName').textContent = name;
+  document.getElementById('rdWA').textContent = wa ? '📱 '+wa : '';
+  document.getElementById('rd_omzet').textContent = fmt(totalOmzet);
+  document.getElementById('rd_pcs').textContent = totalPcs;
+  document.getElementById('rd_tx').textContent = txs.length;
+
+  // WA button
+  document.getElementById('btnResellerWA').style.display = wa ? 'flex' : 'none';
+
+  // Varian — urut dari terbanyak pcs
+  const skuStats = {};
+  txs.forEach(t=>t.items.forEach(i=>{
+    if(!skuStats[i.name]) skuStats[i.name]={name:i.name,qty:0,omzet:0};
+    skuStats[i.name].qty+=i.qty;
+    skuStats[i.name].omzet+=i.sub;
+  }));
+  const sortedV = Object.values(skuStats).sort((a,b)=>b.qty-a.qty);
+  const maxQ = sortedV[0]?.qty||1;
+  const rankEmoji = (i)=>i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+
+  document.getElementById('rd_variants').innerHTML = sortedV.length
+    ? sortedV.map((s,i)=>`
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:600;color:var(--text);flex:1;">
+              ${rankEmoji(i)} ${s.name}
+            </span>
+            <span style="font-size:11px;color:var(--text-dim);margin:0 8px;">${s.qty} pcs</span>
+            <span style="font-size:12px;color:var(--gold);font-weight:700;">${fmt(s.omzet)}</span>
+          </div>
+          <div style="height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;">
+            <div style="height:100%;width:${Math.round((s.qty/maxQ)*100)}%;background:linear-gradient(90deg,var(--gold),var(--gold-light));border-radius:3px;transition:width 0.5s ease;"></div>
+          </div>
+        </div>`).join('')
+    : '<div style="color:var(--text-dim);font-size:12px;font-style:italic;">Belum ada transaksi</div>';
+
+  // Riwayat — terbaru di atas
+  document.getElementById('rd_history').innerHTML = txs.length
+    ? [...txs].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:11px;color:var(--text-dim);">${fmtDate(t.date)} · ${fmtTime(t.date)}</span>
+            <span style="font-size:13px;color:var(--gold);font-weight:700;">${fmt(t.totalRp)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-mid);line-height:1.6;">
+            ${t.items.map(i=>`<span style="display:inline-block;background:var(--bg3);border-radius:5px;padding:1px 7px;margin:2px 2px 0 0;font-size:10px;">${i.name} ×${i.qty}</span>`).join('')}
+          </div>
+        </div>`).join('')
+    : '<div style="color:var(--text-dim);font-size:12px;font-style:italic;">Belum ada riwayat</div>';
+
+  document.getElementById('resellerDetailModal').classList.add('show');
+}
+
+function closeResellerDetail() {
+  document.getElementById('resellerDetailModal').classList.remove('show');
+  currentResellerName = '';
+}
+
+function sendResellerReportWA() {
+  const name = currentResellerName;
+  const wa = getCustomerWA(name);
+  if(!wa) return;
+
+  const txs = transactions.filter(t=>t.customer===name&&!t.voided);
+  const totalOmzet = txs.reduce((s,t)=>s+t.totalRp,0);
+  const totalPcs   = txs.reduce((s,t)=>s+t.totalPcs,0);
+
+  // Varian urut terbanyak
+  const skuStats = {};
+  txs.forEach(t=>t.items.forEach(i=>{
+    if(!skuStats[i.name]) skuStats[i.name]={name:i.name,qty:0,omzet:0};
+    skuStats[i.name].qty+=i.qty;
+    skuStats[i.name].omzet+=i.sub;
+  }));
+  const sortedV = Object.values(skuStats).sort((a,b)=>b.qty-a.qty);
+
+  const waNum = wa.replace(/^0/,'62').replace(/\D/g,'');
+  const today = fmtDate(new Date());
+
+  let msg = `🍿 *LAPORAN PENJUALAN POPKREN*\n`;
+  msg += `━━━━━━━━━━━━━━━━━\n`;
+  msg += `👤 *${name}*\n`;
+  msg += `📅 Per ${today}\n`;
+  msg += `━━━━━━━━━━━━━━━━━\n\n`;
+
+  msg += `📦 *VARIAN TERJUAL (Terbanyak)*\n`;
+  sortedV.forEach((s,i)=>{
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'▪️';
+    msg += `${medal} ${s.name}\n    ${s.qty} pcs — ${fmt(s.omzet)}\n`;
+  });
+
+  msg += `\n━━━━━━━━━━━━━━━━━\n`;
+  msg += `📊 Total Transaksi : *${txs.length}x*\n`;
+  msg += `📦 Total Pcs       : *${totalPcs} pcs*\n`;
+  msg += `💰 Total Omzet     : *${fmt(totalOmzet)}*\n`;
+  msg += `━━━━━━━━━━━━━━━━━\n`;
+  msg += `_Terima kasih telah menjadi reseller PopKren! 🍿_`;
+
+  window.open('https://wa.me/'+waNum+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+let settings = {
+  storeName: 'PopKren',
+  storePhone: '+6289671526575',
+  storeAddress: '',
+  footer: 'Syukron Wa Jazakumullahu Khoiron Katsiron',
+  outputFormat: 'text',
+  logoDataUrl: null,
+};
+
+function loadSettings() {
+  try {
+    const s = localStorage.getItem('pk_settings');
+    if(s) settings = {...settings, ...JSON.parse(s)};
+  } catch(e){}
+}
+
+function saveSettings() {
+  settings.storeName = document.getElementById('s_storeName').value.trim() || 'PopKren';
+  settings.storePhone = document.getElementById('s_storePhone').value.trim();
+  settings.storeAddress = document.getElementById('s_storeAddress').value.trim();
+  settings.footer = document.getElementById('s_footer').value.trim();
+  settings.outputFormat = document.querySelector('input[name="outputFormat"]:checked')?.value || 'text';
+  saveSettingsCloud();
+  alert('✅ Pengaturan disimpan!');
+}
+
+function renderSettingsForm() {
+  document.getElementById('s_storeName').value = settings.storeName;
+  document.getElementById('s_storePhone').value = settings.storePhone;
+  document.getElementById('s_storeAddress').value = settings.storeAddress;
+  document.getElementById('s_footer').value = settings.footer;
+  const fmt = document.getElementById('fmt_'+settings.outputFormat);
+  if(fmt) fmt.checked = true;
+  renderLogoPreview();
+  // Mark active theme
+  const currentTheme = localStorage.getItem('pk_theme') || settings.theme || 'gold';
+  document.querySelectorAll('.theme-swatch').forEach(s => {
+    s.classList.toggle('active', s.dataset.theme === currentTheme);
+  });
+}
+
+function uploadLogo(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    settings.logoDataUrl = ev.target.result;
+    saveSettingsCloud();
+    renderLogoPreview();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeLogo() {
+  settings.logoDataUrl = null;
+  saveSettingsCloud();
+  renderLogoPreview();
+}
+
+function renderLogoPreview() {
+  const el = document.getElementById('logoPreview');
+  if(settings.logoDataUrl) {
+    el.innerHTML = `<img src="${settings.logoDataUrl}" style="width:100%;height:100%;object-fit:cover;">`;
+  } else {
+    el.innerHTML = '<span style="font-size:10px;color:var(--text-dim);text-align:center;">No Logo</span>';
+  }
+}
+
+// ── CANVAS STRUK GENERATOR ──
+function generateStrukImage(tx) {
+  return new Promise(resolve => {
+    const W = 560;
+    const PAD = 36;
+    const colProduk = PAD;
+    const colQty    = PAD + 220;
+    const colHarga  = PAD + 340;
+    const colTotal  = W - PAD;
+
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = W;
+    const tempCtx = tempCanvas.getContext('2d');
+    const maxProdukW = colQty - colProduk - 10;
+
+    function wrapText(ctx, text, maxWidth, font) {
+      ctx.font = font;
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      words.forEach(w => {
+        const test = line ? line+' '+w : w;
+        if(ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
+        else line = test;
+      });
+      if(line) lines.push(line);
+      return lines;
+    }
+
+    const ROW_PAD = 14;
+    const LINE_H = 17;
+    const rowHeights = tx.items.map(item => {
+      const lines = wrapText(tempCtx, item.name, maxProdukW, '600 13px sans-serif');
+      return Math.max(lines.length * LINE_H + ROW_PAD * 2, 44);
+    });
+
+    const logoH    = settings.logoDataUrl ? 90 : 0;
+    const headerH  = logoH + (settings.storePhone ? 20 : 0) + (settings.storeAddress ? 18 : 0) + 80;
+    const custH    = 60;
+    const tableHdrH = 36;
+    const itemsH   = rowHeights.reduce((s,h) => s+h, 0);
+    const totalH   = 60;
+    const footerH  = settings.footer ? 44 : 16;
+    const H = headerH + custH + tableHdrH + itemsH + totalH + footerH + 20;
+
+    const canvas = document.getElementById('strukCanvas');
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width  = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = '#fffdf7';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#e8d8a0';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(8, 8, W-16, H-16);
+
+    let y = 20;
+
+    const drawMain = () => {
+      ctx.fillStyle = '#7a5c00';
+      ctx.font = 'bold 20px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(settings.storeName, W/2, y + 20);
+      y += 28;
+
+      if(settings.storePhone) {
+        ctx.fillStyle = '#a08840';
+        ctx.font = '13px sans-serif';
+        ctx.fillText(settings.storePhone, W/2, y + 14);
+        y += 20;
+      }
+
+      if(settings.storeAddress) {
+        ctx.fillStyle = '#a08840';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(settings.storeAddress, W/2, y + 14);
+        y += 20;
+      }
+
+      y += 12;
+      thinLine();
+      y += 12;
+
+      ctx.fillStyle = '#a08840';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Kepada:', PAD, y);
+      ctx.fillStyle = '#1a1200';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(tx.customer, PAD, y + 18);
+      y += 22;
+
+      const wa = getCustomerWA(tx.customer);
+      if(wa) {
+        ctx.fillStyle = '#a08840';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(wa, PAD, y + 14);
+        y += 18;
+      }
+
+      ctx.fillStyle = '#a08840';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtDate(tx.date) + '  ·  ' + fmtTime(tx.date), W - PAD, y - (wa ? 0 : 4));
+      y += 14;
+
+      thinLine();
+      y += 4;
+
+      ctx.fillStyle = '#f5edcc';
+      ctx.fillRect(PAD, y, W - PAD*2, tableHdrH);
+
+      ctx.fillStyle = '#7a5c00';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Produk', colProduk + 6, y + tableHdrH/2 + 5);
+      ctx.textAlign = 'center';
+      ctx.fillText('Qty', colQty + 40, y + tableHdrH/2 + 5);
+      ctx.textAlign = 'right';
+      ctx.fillText('Harga', colHarga, y + tableHdrH/2 + 5);
+      ctx.fillText('Total', colTotal, y + tableHdrH/2 + 5);
+      y += tableHdrH;
+
+      tx.items.forEach((item, idx) => {
+        const rH = rowHeights[idx];
+        const midY = y + rH/2;
+
+        if(idx % 2 === 1) {
+          ctx.fillStyle = 'rgba(245,237,204,0.3)';
+          ctx.fillRect(PAD, y, W - PAD*2, rH);
+        }
+
+        const lines = wrapText(ctx, item.name, maxProdukW, '600 13px sans-serif');
+        const textBlockH = lines.length * LINE_H;
+        const textStartY = midY - textBlockH/2 + LINE_H - 3;
+
+        lines.forEach((line, li) => {
+          ctx.fillStyle = '#1a1200';
+          ctx.font = '600 13px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(line, colProduk + 6, textStartY + li * LINE_H);
+        });
+
+        ctx.fillStyle = '#b8860b';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.qty + ' pcs', colQty + 40, midY + 5);
+
+        ctx.fillStyle = '#5a4400';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(fmt(item.price), colHarga, midY + 5);
+
+        ctx.fillStyle = '#1a1200';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(fmt(item.sub), colTotal, midY + 5);
+
+        y += rH;
+
+        ctx.fillStyle = 'rgba(212,168,71,0.12)';
+        ctx.fillRect(PAD, y-1, W - PAD*2, 1);
+      });
+
+      y += 6;
+      thinLine();
+      y += 10;
+
+      ctx.fillStyle = '#5a4400';
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Total Pcs', PAD + 6, y + 14);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#1a1200';
+      ctx.fillText(tx.totalPcs + ' pcs', colTotal, y + 14);
+      y += 22;
+
+      ctx.fillStyle = '#fdf0cc';
+      ctx.beginPath();
+      ctx.roundRect(PAD, y, W - PAD*2, 32, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#b8860b';
+      ctx.font = 'bold 15px serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TOTAL', PAD + 10, y + 21);
+      ctx.fillStyle = '#7a5c00';
+      ctx.font = 'bold 16px serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmt(tx.totalRp), colTotal, y + 21);
+      y += 42;
+
+      if(settings.footer) {
+        thinLine();
+        y += 12;
+        ctx.fillStyle = '#a08840';
+        ctx.font = 'italic 12px serif';
+        ctx.textAlign = 'center';
+        const fLines = wrapText(ctx, settings.footer, W - PAD*2, 'italic 12px serif');
+        fLines.forEach(fl => { ctx.fillText(fl, W/2, y); y += 17; });
+      }
+
+      resolve(canvas.toDataURL('image/png'));
+    };
+
+    function thinLine() {
+      ctx.strokeStyle = 'rgba(212,168,71,0.4)';
+      ctx.lineWidth = 0.8;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(PAD, y);
+      ctx.lineTo(W - PAD, y);
+      ctx.stroke();
+    }
+
+    if(settings.logoDataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        const logoSize = 80;
+        const lx = W/2 - logoSize/2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(lx, y, logoSize, logoSize, 12);
+        ctx.clip();
+        ctx.drawImage(img, lx, y, logoSize, logoSize);
+        ctx.restore();
+        y += logoSize + 12;
+        drawMain();
+      };
+      img.src = settings.logoDataUrl;
+    } else {
+      drawMain();
+    }
+  });
+}
+
+async function downloadStrukImage() {
+  if(!lastStruk) return;
+  const dataUrl = await generateStrukImage(lastStruk);
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `PopKren_Nota_${sanitize(lastStruk.customer)}_${fmtFileDate()}.png`;
+  a.click();
+}
+
+async function _sendStrukWAAsync() {
+  if(!lastStruk) return;
+  const fmt2 = settings.outputFormat;
+  const wa = getCustomerWA(lastStruk.customer);
+
+  if((fmt2==='image'||fmt2==='both') && lastStruk) {
+    await downloadStrukImage();
+  }
+
+  if((fmt2==='text'||fmt2==='both') && wa) {
+    const waNum = wa.replace(/^0/,'62').replace(/\D/g,'');
+    const dateStr = fmtDate(lastStruk.date)+' '+fmtTime(lastStruk.date);
+    let msg = `🍿 *NOTA ${settings.storeName.toUpperCase()}*\n━━━━━━━━━━━━━━━━━\n📅 ${dateStr}\n👤 ${lastStruk.customer}\n━━━━━━━━━━━━━━━━━\n\n`;
+    lastStruk.items.forEach(i=>{ msg+=`${i.name}\n  ${i.qty} pcs × ${fmt(i.price)} = *${fmt(i.sub)}*\n\n`; });
+    msg+=`━━━━━━━━━━━━━━━━━\nTotal Pcs : *${lastStruk.totalPcs} pcs*\n*TOTAL     : ${fmt(lastStruk.totalRp)}*\n━━━━━━━━━━━━━━━━━\n_${settings.footer}_`;
+    window.open('https://wa.me/'+waNum+'?text='+encodeURIComponent(msg),'_blank');
+  } else if(fmt2==='image' && !wa) {
+    // image only, no WA number — just download
+  } else if((fmt2==='text'||fmt2==='both') && !wa) {
+    alert('No. WA reseller belum diisi. Isi di tab Reseller atau saat tambah reseller.');
+  }
+}
+
+// ── INVENTORY ──
+function rebuildQtyState() {
+  PRODUCTS.forEach(f=>f.items.forEach(p=>{ if(qty[p.sku]===undefined) qty[p.sku]=0; }));
+}
+function genId() { return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+
+function renderInventory() {
+  const el=document.getElementById('inventoryList');
+  if(!PRODUCTS.length){el.innerHTML='<div class="tx-empty">Belum ada produk.</div>';return;}
+  el.innerHTML=PRODUCTS.map(f=>`
+    <div class="section-card" style="margin-bottom:12px;padding:0;overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--bg3);border-bottom:1px solid var(--border);">
+        <div style="font-family:'Cinzel',serif;font-size:12px;letter-spacing:1.5px;color:var(--text-mid);">${f.name}</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="openAddItem('${f.id}')" style="padding:5px 10px;background:var(--gold-pale);border:1px solid var(--border-strong);border-radius:6px;font-size:11px;color:var(--gold);cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;">+ Produk</button>
+          <button onclick="openEditFlavor('${f.id}')" style="padding:5px 10px;background:transparent;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-dim);cursor:pointer;font-family:'Nunito',sans-serif;">✏️</button>
+        </div>
+      </div>
+      ${f.items.length===0
+        ? `<div style="padding:12px 16px;font-size:12px;color:var(--text-dim);font-style:italic;">Belum ada produk.</div>`
+        : f.items.map(p=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid rgba(184,134,11,0.08);">
+            <div style="flex:1;">
+              <div style="font-size:13px;font-weight:600;color:var(--text);">${p.name}</div>
+              <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">SKU: ${p.sku}</div>
+            </div>
+            <div style="font-size:14px;font-weight:700;color:var(--gold);white-space:nowrap;">${fmt(p.price)}</div>
+            <button onclick="openEditItem('${f.id}','${p.sku}')" style="padding:5px 10px;background:var(--bg3);border:1px solid var(--border-strong);border-radius:6px;font-size:11px;color:var(--text-mid);cursor:pointer;font-family:'Nunito',sans-serif;white-space:nowrap;">Edit</button>
+          </div>`).join('')
+      }
+    </div>`).join('');
+}
+
+function openAddFlavor(){document.getElementById('newFlavorName').value='';document.getElementById('addFlavorModal').classList.add('show');setTimeout(()=>document.getElementById('newFlavorName').focus(),100);}
+function closeAddFlavor(){document.getElementById('addFlavorModal').classList.remove('show');}
+function saveFlavor(){
+  const name=document.getElementById('newFlavorName').value.trim();if(!name)return;
+  const id=name.toLowerCase().replace(/\s+/g,'-')+'-'+genId();
+  PRODUCTS.push({id,name,items:[]});saveProducts();renderInventory();renderProducts();closeAddFlavor();
+}
+
+function openEditFlavor(id){
+  const f=PRODUCTS.find(f=>f.id===id);if(!f)return;
+  document.getElementById('editFlavorId').value=id;
+  document.getElementById('editFlavorName').value=f.name;
+  document.getElementById('editFlavorModal').classList.add('show');
+}
+function closeEditFlavor(){document.getElementById('editFlavorModal').classList.remove('show');}
+function saveFlavorName(){
+  const id=document.getElementById('editFlavorId').value;
+  const name=document.getElementById('editFlavorName').value.trim();if(!name)return;
+  const f=PRODUCTS.find(f=>f.id===id);if(f)f.name=name;
+  saveProducts();renderInventory();renderProducts();closeEditFlavor();
+}
+function deleteFlavor(){
+  if (!pinVerified) {
+    promptPin(() => deleteFlavor());
+    return;
+  }
+  const id=document.getElementById('editFlavorId').value;
+  const f=PRODUCTS.find(f=>f.id===id);if(!f)return;
+  if(!confirm(`Hapus varian "${f.name}" beserta semua produknya?`))return;
+  PRODUCTS=PRODUCTS.filter(f=>f.id!==id);saveProducts();renderInventory();renderProducts();closeEditFlavor();
+}
+
+function openAddItem(flavorId){
+  document.getElementById('editItemTitle').textContent='➕ Tambah Produk';
+  document.getElementById('editItemFlavorId').value=flavorId;
+  document.getElementById('editItemSku').value='';
+  document.getElementById('editItemName').value='';
+  document.getElementById('editItemSkuInput').value='';
+  document.getElementById('editItemPrice').value='';
+  document.getElementById('btnDeleteItem').style.display='none';
+  document.getElementById('editItemModal').classList.add('show');
+  setTimeout(()=>document.getElementById('editItemName').focus(),100);
+}
+function openEditItem(flavorId,sku){
+  const f=PRODUCTS.find(f=>f.id===flavorId);
+  const item=f?.items.find(i=>i.sku===sku);if(!item)return;
+  document.getElementById('editItemTitle').textContent='✏️ Edit Produk';
+  document.getElementById('editItemFlavorId').value=flavorId;
+  document.getElementById('editItemSku').value=sku;
+  document.getElementById('editItemName').value=item.name;
+  document.getElementById('editItemSkuInput').value=item.sku;
+  document.getElementById('editItemPrice').value=item.price;
+  document.getElementById('btnDeleteItem').style.display='';
+  document.getElementById('editItemModal').classList.add('show');
+}
+function closeEditItem(){document.getElementById('editItemModal').classList.remove('show');}
+function saveItem(){
+  const flavorId=document.getElementById('editItemFlavorId').value;
+  const oldSku=document.getElementById('editItemSku').value;
+  const name=document.getElementById('editItemName').value.trim();
+  const skuInput=document.getElementById('editItemSkuInput').value.trim();
+  const price=parseInt(document.getElementById('editItemPrice').value)||0;
+  if(!name||!price){alert('Nama dan harga wajib diisi.');return;}
+  const f=PRODUCTS.find(f=>f.id===flavorId);if(!f)return;
+  const sku=skuInput||(flavorId.slice(0,3).toUpperCase()+'-'+genId().toUpperCase().slice(0,5));
+  if(oldSku){
+    const idx=f.items.findIndex(i=>i.sku===oldSku);
+    if(idx!==-1){f.items[idx]={sku,name,price};if(oldSku!==sku){qty[sku]=qty[oldSku]||0;delete qty[oldSku];}else qty[sku]=qty[sku]||0;}
+  } else {f.items.push({sku,name,price});qty[sku]=0;}
+  saveProducts();renderInventory();renderProducts();closeEditItem();
+}
+function deleteItem(){
+  if (!pinVerified) {
+    promptPin(() => deleteItem());
+    return;
+  }
+  const flavorId=document.getElementById('editItemFlavorId').value;
+  const sku=document.getElementById('editItemSku').value;
+  const f=PRODUCTS.find(f=>f.id===flavorId);if(!f)return;
+  const item=f.items.find(i=>i.sku===sku);
+  if(!confirm(`Hapus produk "${item?.name}"?`))return;
+  f.items=f.items.filter(i=>i.sku!==sku);delete qty[sku];
+  saveProducts();renderInventory();renderProducts();closeEditItem();
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'block';
+});
+
+function installPWA() {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; document.getElementById('installBanner').style.display='none'; });
+}
+
+// ── BACKUP REMINDER ──
+function scheduleBackupReminder() {
+  setInterval(() => {
+    const now = new Date();
+    if(now.getHours() === 21 && now.getMinutes() === 0) {
+      const lastReminder = localStorage.getItem('pk_last_reminder');
+      const todayKey = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      if(lastReminder === todayKey) return;
+      localStorage.setItem('pk_last_reminder', todayKey);
+      triggerBackupReminder();
+    }
+  }, 60000);
+}
+
+function triggerBackupReminder() {
+  if('Notification' in window && Notification.permission === 'granted') {
+    new Notification('💾 PopKren — Backup Harian', {
+      body: 'Sudah jam 21.00! Jangan lupa backup data hari ini.',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: 'popkren-backup-reminder',
+    });
+  } else {
+    showBackupToast();
+  }
+}
+
+function showBackupToast() {
+  let toast = document.getElementById('backupToast');
+  if(!toast) {
+    toast = document.createElement('div');
+    toast.id = 'backupToast';
+    toast.style.cssText = `
+      position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+      background:linear-gradient(135deg,#b8860b,#d4a847);
+      color:white;padding:14px 20px;border-radius:14px;
+      box-shadow:0 8px 32px rgba(0,0,0,0.2);
+      display:flex;align-items:center;gap:12px;
+      font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;
+      z-index:9999;max-width:320px;width:90%;
+      animation:fadeUp 0.4s ease;
+    `;
+    toast.innerHTML = `
+      <span style="font-size:1.4rem;">💾</span>
+      <div style="flex:1;">
+        <div>Sudah jam 21.00!</div>
+        <div style="font-weight:400;font-size:11px;margin-top:2px;opacity:0.9;">Jangan lupa backup data hari ini</div>
+      </div>
+      <button onclick="backupData();dismissToast()" style="background:rgba(255,255,255,0.25);border:none;color:white;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;font-family:'Nunito',sans-serif;white-space:nowrap;">
+        Backup
+      </button>
+      <button onclick="dismissToast()" style="background:none;border:none;color:rgba(255,255,255,0.7);cursor:pointer;font-size:18px;padding:0 2px;line-height:1;">×</button>
+    `;
+    document.body.appendChild(toast);
+  }
+  toast.style.display = 'flex';
+}
+
+function dismissToast() {
+  const toast = document.getElementById('backupToast');
+  if(toast) {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(-50%) translateY(20px)';
+    toast.style.transition = 'all 0.3s ease';
+    setTimeout(() => toast.style.display='none', 300);
+  }
+}
+
+function requestNotificationPermission() {
+  if('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+document.addEventListener('click', requestNotificationPermission, { once: true });
+
+// ── SERVICE WORKER ──
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    closeAddCustomer();closeStruk();closePreview();closeDataModal();
+    closeEditReseller();closeResellerDetail();
+    closeAddFlavor();closeEditFlavor();closeEditItem();
+    closePinModal();
+  }
+  if(e.key==='Enter'&&document.getElementById('addCustomerModal').classList.contains('show')) addCustomer();
+  if(e.key==='Enter'&&document.getElementById('editResellerModal').classList.contains('show')) saveEditReseller();
+  if(e.key==='Enter'&&document.getElementById('addFlavorModal').classList.contains('show')) saveFlavor();
+  if(e.key==='Enter'&&document.getElementById('editFlavorModal').classList.contains('show')) saveFlavorName();
+  if(e.key==='Enter'&&document.getElementById('pinModal').classList.contains('show')) verifyPin();
+});
+
+// ── FIREBASE INIT ──
+const firebaseConfig = {
+  apiKey: "AIzaSyCuJgBCNdKySn6RokvLpwMO77C56QhPqgY",
+  authDomain: "popkren-poe.firebaseapp.com",
+  projectId: "popkren-poe",
+  storageBucket: "popkren-poe.firebasestorage.app",
+  messagingSenderId: "821050689425",
+  appId: "1:821050689425:web:2c153800151b7b242b7c30"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+function setSyncStatus(status) {
+  const el = document.getElementById('syncStatus');
+  if(!el) return;
+  const states = {
+    connecting: { text:'⏳ Connecting...', bg:'rgba(184,134,11,0.1)', color:'var(--text-dim)' },
+    online:     { text:'🟢 Online', bg:'rgba(39,174,96,0.12)', color:'#27ae60' },
+    offline:    { text:'🔴 Offline', bg:'rgba(192,57,43,0.1)', color:'var(--red)' },
+    saving:     { text:'💾 Menyimpan...', bg:'rgba(184,134,11,0.15)', color:'var(--gold)' },
+    saved:      { text:'✓ Tersimpan', bg:'rgba(39,174,96,0.12)', color:'#27ae60' },
+  };
+  const s = states[status] || states.connecting;
+  el.textContent = s.text;
+  el.style.background = s.bg;
+  el.style.color = s.color;
+}
+
+// ── CLOUD SAVE ──
+async function saveData() {
+  setSyncStatus('saving');
+  try {
+    await db.collection('popkren').doc('transactions').set({ data: JSON.stringify(transactions) });
+    await db.collection('popkren').doc('customers').set({ data: JSON.stringify(customers) });
+    localStorage.setItem('pk_transactions', JSON.stringify(transactions));
+    localStorage.setItem('pk_customers', JSON.stringify(customers));
+    setSyncStatus('saved');
+    setTimeout(()=>setSyncStatus('online'), 2000);
+  } catch(e) {
+    console.warn('Cloud save failed, saved locally:', e);
+    localStorage.setItem('pk_transactions', JSON.stringify(transactions));
+    localStorage.setItem('pk_customers', JSON.stringify(customers));
+    setSyncStatus('offline');
+  }
+}
+
+async function saveProducts() {
+  try {
+    await db.collection('popkren').doc('products').set({ data: JSON.stringify(PRODUCTS) });
+    localStorage.setItem('pk_products', JSON.stringify(PRODUCTS));
+  } catch(e) {
+    localStorage.setItem('pk_products', JSON.stringify(PRODUCTS));
+  }
+  rebuildQtyState();
+}
+
+function saveSettingsCloud() {
+  try {
+    db.collection('popkren').doc('settings').set({ data: JSON.stringify(settings) });
+    localStorage.setItem('pk_settings', JSON.stringify(settings));
+  } catch(e) {
+    localStorage.setItem('pk_settings', JSON.stringify(settings));
+  }
+}
+
+// ── CLOUD LOAD ──
+async function loadFromCloud() {
+  try {
+    const [txDoc, custDoc, prodDoc, settDoc] = await Promise.all([
+      db.collection('popkren').doc('transactions').get(),
+      db.collection('popkren').doc('customers').get(),
+      db.collection('popkren').doc('products').get(),
+      db.collection('popkren').doc('settings').get(),
+    ]);
+
+    if(txDoc.exists)   transactions = JSON.parse(txDoc.data().data);
+    if(custDoc.exists) customers = JSON.parse(custDoc.data().data);
+    if(prodDoc.exists) PRODUCTS = JSON.parse(prodDoc.data().data);
+    if(settDoc.exists) settings = {...settings, ...JSON.parse(settDoc.data().data)};
+
+    localStorage.setItem('pk_transactions', JSON.stringify(transactions));
+    localStorage.setItem('pk_customers', JSON.stringify(customers));
+    localStorage.setItem('pk_products', JSON.stringify(PRODUCTS));
+    localStorage.setItem('pk_settings', JSON.stringify(settings));
+
+    setSyncStatus('online');
+  } catch(e) {
+    console.warn('Cloud load failed, using local data:', e);
+    loadLocalData();
+    setSyncStatus('offline');
+  }
+}
+
+function loadLocalData() {
+  try {
+    const c = localStorage.getItem('pk_customers');
+    const t = localStorage.getItem('pk_transactions');
+    const p = localStorage.getItem('pk_products');
+    const s = localStorage.getItem('pk_settings');
+    customers    = c ? JSON.parse(c) : [...DEFAULT_CUSTOMERS];
+    transactions = t ? JSON.parse(t) : [];
+    if(p) PRODUCTS = JSON.parse(p);
+    if(s) settings = {...settings, ...JSON.parse(s)};
+  } catch(e) {
+    customers = [...DEFAULT_CUSTOMERS];
+    transactions = [];
+  }
+}
+
+function startRealtimeSync() {
+  db.collection('popkren').doc('transactions').onSnapshot(doc => {
+    if(!doc.exists) return;
+    const newTx = JSON.parse(doc.data().data);
+    if(JSON.stringify(newTx) !== JSON.stringify(transactions)) {
+      transactions = newTx;
+      localStorage.setItem('pk_transactions', JSON.stringify(transactions));
+      if(document.getElementById('panel-riwayat').classList.contains('active')) renderRiwayat();
+      if(document.getElementById('panel-analytics').classList.contains('active')) renderAnalytics();
+      if(document.getElementById('panel-reseller').classList.contains('active')) renderReseller();
+      showSyncToast('🔄 Data diperbarui dari perangkat lain');
+    }
+  });
+
+  db.collection('popkren').doc('customers').onSnapshot(doc => {
+    if(!doc.exists) return;
+    const newC = JSON.parse(doc.data().data);
+    if(JSON.stringify(newC) !== JSON.stringify(customers)) {
+      customers = newC;
+      localStorage.setItem('pk_customers', JSON.stringify(customers));
+    }
+  });
+
+  db.collection('popkren').doc('products').onSnapshot(doc => {
+    if(!doc.exists) return;
+    const newP = JSON.parse(doc.data().data);
+    if(JSON.stringify(newP) !== JSON.stringify(PRODUCTS)) {
+      PRODUCTS = newP;
+      localStorage.setItem('pk_products', JSON.stringify(PRODUCTS));
+      renderProducts();
+      if(document.getElementById('panel-inventory').classList.contains('active')) renderInventory();
+    }
+  });
+}
+
+function showSyncToast(msg) {
+  let t = document.getElementById('syncToast');
+  if(!t) {
+    t = document.createElement('div');
+    t.id = 'syncToast';
+    t.style.cssText = `position:fixed;top:60px;right:16px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--text-mid);box-shadow:var(--shadow-lg);z-index:9998;font-family:'Nunito',sans-serif;font-weight:600;transition:all 0.3s;`;
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  t.style.transform = 'translateY(0)';
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translateY(-8px)';
+  }, 3000);
+}
+
+// ── INIT ──
+(async () => {
+  setSyncStatus('connecting');
+  loadLocalData();
+  updateDate();
+  renderCustomerSelect();
+  renderProducts();
+  renderSettingsForm();
+
+  await loadFromCloud();
+  renderCustomerSelect();
+  renderProducts();
+  renderSettingsForm();
+  rebuildQtyState();
+
+  startRealtimeSync();
+  setInterval(updateDate, 60000);
+  scheduleBackupReminder();
+  loadTheme();
+  initProductView();
+
+  // ── SWIPE GESTURE ──
+  const TAB_ORDER = ['kasir','riwayat','analytics','reseller','inventory','settings','belanja'];
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchStartTime = 0;
+
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  document.addEventListener('touchend', e => {
+    if(tileHoldFired) { tileHoldFired = false; return; } // don't swipe after long press
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+
+    // Must be: horizontal, fast, long enough, not vertical scroll
+    if(Math.abs(dx) < 60) return;          // too short
+    if(Math.abs(dy) > Math.abs(dx)) return; // mostly vertical = scroll
+    if(dt > 400) return;                    // too slow
+
+    // Find current active tab
+    const activePanel = document.querySelector('.panel.active');
+    if(!activePanel) return;
+    const currentTab = activePanel.id.replace('panel-','');
+    const currentIdx = TAB_ORDER.indexOf(currentTab);
+    if(currentIdx === -1) return;
+
+    let nextIdx;
+    if(dx < 0) nextIdx = currentIdx + 1; // swipe left → next tab
+    else nextIdx = currentIdx - 1;        // swipe right → prev tab
+
+    if(nextIdx < 0 || nextIdx >= TAB_ORDER.length) return;
+
+    const nextTab = TAB_ORDER[nextIdx];
+    const tabEl = document.querySelector(`.tab[onclick*="'${nextTab}'"]`);
+    if(tabEl) switchTab(nextTab, tabEl);
+  }, { passive: true });
+})();
+</script>
+</body>
+</html>
